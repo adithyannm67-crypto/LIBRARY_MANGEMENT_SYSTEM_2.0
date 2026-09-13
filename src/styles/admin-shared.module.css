@@ -338,6 +338,7 @@
   background: color-mix(in srgb, var(--muted) 60%, var(--card) 40%);
 }
 .table td {
+  
   padding: 11px 14px;
   border-bottom: 1px solid var(--border);
   vertical-align: middle;

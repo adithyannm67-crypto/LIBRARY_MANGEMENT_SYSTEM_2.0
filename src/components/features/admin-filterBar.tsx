@@ -29,6 +29,8 @@ export default function Filterbar({ cats }: Props) {
   const tabFields = fields.find((field) => field.type === "tabs") ?? null;
   const status = tabFields ? params.get(tabFields.param) ?? "" : "";
 
+  console.log("Filterbar", { pathname, fields, inputFields, selectFields, tabFields, status });
+
   return (
     <div className={styles.filterBar}>
       {inputFields.length > 0 &&
@@ -52,11 +54,14 @@ export default function Filterbar({ cats }: Props) {
             defaultValue={params.get(param) ?? ""}
             onChange={(e) => setParam({ param, value: e.target.value })}
           >
-            {options.map((c) => (
-              <option key={typeof c === "string" ? c : c.value}>
-                {typeof c === "string" ? c : c.label}
-              </option>
-            ))}
+            {options.map((c) => {
+              const v = typeof c === "string" ? c : c.value;
+              return (
+                <option key={v} value={v}>
+                  {typeof c === "string" ? c : c.label}
+                </option>
+              );
+            })}
           </select>
         ))}
       {tabFields &&

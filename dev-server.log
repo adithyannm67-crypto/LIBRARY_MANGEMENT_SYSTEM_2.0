@@ -1,0 +1,47 @@
+
+> my_app@0.1.0 dev
+> next dev
+
+▲ Next.js 16.2.10 (Turbopack)
+- Local:         http://localhost:3000
+- Network:       http://192.168.137.1:3000
+- Environments: .env.local, .env
+✓ Ready in 6.1s
+⚠ The "middleware" file convention is deprecated. Please use "proxy" instead. Learn more: https://nextjs.org/docs/messages/middleware-to-proxy
+
+ GET /admin/books?cat=All&filter=All&sort=borrows 200 in 4.1s (next.js: 1229ms, proxy.ts: 913ms, application-code: 1985ms)
+ GET /admin/books?cat=All&filter=All&sort=borrows 200 in 1943ms (next.js: 23ms, proxy.ts: 878ms, application-code: 1043ms)
+ GET / 200 in 318ms (next.js: 184ms, proxy.ts: 14ms, application-code: 120ms)
+ GET /sign-in 200 in 333ms (next.js: 245ms, proxy.ts: 7ms, application-code: 81ms)
+ GET /admin/dashboard 200 in 1036ms (next.js: 159ms, proxy.ts: 433ms, application-code: 443ms)
+ GET /admin/dashboard 200 in 451ms (next.js: 9ms, proxy.ts: 316ms, application-code: 125ms)
+ GET /admin/books?cat=All&filter=All&sort=borrows 200 in 1233ms (next.js: 13ms, proxy.ts: 610ms, application-code: 609ms)
+✓ Compiled in 115ms
+editingBook linear-gradient(160deg, hsl(0 48% 62%) 0%, hsl(40 48% 44%) 100%)
+ GET /admin/books?cat=All&filter=All&sort=borrows 200 in 1131ms (next.js: 108ms, proxy.ts: 946ms, application-code: 77ms)
+editingBook linear-gradient(160deg, hsl(0 48% 62%) 0%, hsl(40 48% 44%) 100%)
+ GET /admin/books?cat=All&filter=All&sort=borrows 200 in 640ms (next.js: 8ms, proxy.ts: 528ms, application-code: 103ms)
+✓ Compiled in 97ms
+editingBook linear-gradient(160deg, hsl(0 48% 62%) 0%, hsl(40 48% 44%) 100%)
+ GET /admin/books?cat=All&filter=All&sort=borrows 200 in 899ms (next.js: 162ms, proxy.ts: 571ms, application-code: 165ms)
+editingBook linear-gradient(160deg, hsl(0 48% 62%) 0%, hsl(40 48% 44%) 100%)
+ GET /admin/books?cat=All&filter=All&sort=borrows 200 in 692ms (next.js: 7ms, proxy.ts: 583ms, application-code: 102ms)
+✓ Compiled in 91ms
+editingBook linear-gradient(160deg, hsl(0 48% 62%) 0%, hsl(40 48% 44%) 100%)
+ GET /admin/books?cat=All&filter=All&sort=borrows 200 in 715ms (next.js: 135ms, proxy.ts: 495ms, application-code: 85ms)
+editingBook linear-gradient(160deg, hsl(0 48% 62%) 0%, hsl(40 48% 44%) 100%)
+ GET /admin/books?cat=All&filter=All&sort=borrows 200 in 840ms (next.js: 8ms, proxy.ts: 699ms, application-code: 133ms)
+✓ Compiled in 20ms
+editingBook linear-gradient(160deg, hsl(0 48% 62%) 0%, hsl(40 48% 44%) 100%)
+ GET /admin/books?cat=All&filter=All&sort=borrows 200 in 895ms (next.js: 72ms, proxy.ts: 763ms, application-code: 60ms)
+editingBook linear-gradient(160deg, hsl(0 48% 62%) 0%, hsl(40 48% 44%) 100%)
+ GET /admin/books?cat=All&filter=All&sort=borrows 200 in 991ms (next.js: 3ms, proxy.ts: 943ms, application-code: 45ms)
+✓ Compiled in 38ms
+editingBook linear-gradient(160deg, hsl(0 48% 62%) 0%, hsl(40 48% 44%) 100%)
+editingBook linear-gradient(160deg, hsl(0 48% 62%) 0%, hsl(40 48% 44%) 100%)
+ GET /admin/books?cat=All&filter=All&sort=borrows 200 in 5.5s (next.js: 2.9s, proxy.ts: 1779ms, application-code: 756ms)
+ GET /admin/books?cat=All&filter=All&sort=borrows 200 in 5.5s (next.js: 3.1s, proxy.ts: 1848ms, application-code: 546ms)
+ GET /admin/categories 200 in 1461ms (next.js: 312ms, proxy.ts: 439ms, application-code: 710ms)
+editingBook linear-gradient(160deg, hsl(0 48% 62%) 0%, hsl(40 48% 44%) 100%)
+ GET /admin/books?cat=All&filter=All&sort=borrows 200 in 2.3s (next.js: 53ms, proxy.ts: 576ms, application-code: 1696ms)
+[?25h
