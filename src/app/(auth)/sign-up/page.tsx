@@ -28,9 +28,12 @@ export default function SignupPage() {
   // the async signup action has fully settled) rather than inside the async
   // event handler — this avoids React 19.2's "cleaning up async info that was
   // not on the parent Suspense boundary" internal error.
+  //
+  // New accounts are created as 'waiting', so the landing spot is the
+  // pending-approval screen — not the dashboard.
   useEffect(() => {
     if (signedUp) {
-      router.push("/verify-email");
+      router.push("/pending-review");
     }
   }, [signedUp, router]);
 

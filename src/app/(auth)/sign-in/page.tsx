@@ -48,6 +48,9 @@ export default function LoginPage() {
   const backToHome = () => {
     router.push("/");
   };
+  if(error) {
+    throw new Error(error);
+  }
 
   return (
     <div className="flex overflow-y-auto flex-col gap-3">

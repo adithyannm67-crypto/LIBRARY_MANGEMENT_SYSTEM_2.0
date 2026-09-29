@@ -4,6 +4,7 @@ import Button from "@/components/ui/Button";
 import styles from "@/styles/admin-shared.module.css";
 
 import MemberRow from "@/components/features/admin-member-row";
+import PendingRequests from "@/components/features/admin-pending-requests";
 import Filterbar from "@/components/features/admin-filterBar";
 import { createClient } from '@/lib/server';
 import type { Member } from '@/types/database';
@@ -27,13 +28,20 @@ export default async function Page({ searchParams }: Props) {
   if (error) console.error(error);
   
   const MEMBERS: Member[] = data ?? [];
+
+  // Sign-ups that no admin has ruled on yet are not members yet — they
+  // get their own panel instead of sitting in the members table.
+  const PENDING = MEMBERS.filter((m) => m.approval_status === "waiting");
+  const MEMBERS_SETTLED = MEMBERS.filter(
+    (m) => m.approval_status !== "waiting",
+  );
   
   const params = await searchParams;
   const { q, tier, filter } = params;
   const query = q ?? "";
   const status = filter;
 
-  const filtered = MEMBERS.filter((m) => {
+  const filtered = MEMBERS_SETTLED.filter((m) => {
     const q = query.toLowerCase();
     if (
       q &&
@@ -46,22 +54,22 @@ export default async function Page({ searchParams }: Props) {
     return true;
   });
 
-  const totalFines = MEMBERS.reduce((s, m) => s + m.fines, 0);
+  const totalFines = MEMBERS_SETTLED.reduce((s, m) => s + m.fines, 0);
 
   const QUICK_STATS = [
     {
       l: "Active",
-      v: MEMBERS.filter((m) => m.status === "active").length,
+      v: MEMBERS_SETTLED.filter((m) => m.status === "active").length,
       c: "var(--success)",
     },
     {
       l: "Suspended",
-      v: MEMBERS.filter((m) => m.status === "suspended").length,
+      v: MEMBERS_SETTLED.filter((m) => m.status === "suspended").length,
       c: "var(--destructive)",
     },
     {
       l: "Expired",
-      v: MEMBERS.filter((m) => m.status === "expired").length,
+      v: MEMBERS_SETTLED.filter((m) => m.status === "expired").length,
       c: "var(--muted-foreground)",
     },
     {
@@ -77,8 +85,9 @@ export default async function Page({ searchParams }: Props) {
         <div>
           <h1 className={styles.pageTitle}>Members</h1>
           <p className={styles.pageSub}>
-            {MEMBERS.length} registered · ${totalFines.toFixed(2)} outstanding
-            fines
+            {MEMBERS_SETTLED.length} registered · ${totalFines.toFixed(2)}
+            outstanding fines
+            {PENDING.length > 0 && ` · ${PENDING.length} awaiting approval`}
           </p>
         </div>
         <div className={styles.pageActions}>
@@ -121,6 +130,8 @@ export default async function Page({ searchParams }: Props) {
           </div>
         ))}
       </div>
+
+      <PendingRequests members={PENDING} />
 
       <Filterbar />
 

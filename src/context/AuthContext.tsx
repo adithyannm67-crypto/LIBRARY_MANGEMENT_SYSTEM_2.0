@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/client";
+import type { ApprovalStatus } from "@/types/database";
 
 export type UserRole = "user" | "admin";
 
@@ -12,6 +13,8 @@ export interface AuthUser {
   name: string;
   email: string;
   role: UserRole;
+  /** Sign-up approval gate. null = no members row found (treated as not allowed in). */
+  approvalStatus: ApprovalStatus | null;
   emailVerified: boolean;
   createdAt: string;
   avatharInitials?: string;
@@ -75,6 +78,41 @@ function getInitials(name: string): string {
     .slice(0, 2);
 }
 
+type MemberRow = {
+  member_id: string;
+  role: string;
+  approval_status: ApprovalStatus | null;
+};
+
+/**
+ * Load the signed-in user's `members` row by email.
+ *
+ * If no row exists (an auth account with no profile), ask the database
+ * to create it as 'waiting' and read it back — so every account is
+ * visible in the admin's pending queue instead of slipping through.
+ */
+async function fetchMemberRow(
+  supabase: ReturnType<typeof createClient>,
+  email: string,
+): Promise<MemberRow | null> {
+  const read = () =>
+    supabase
+      .from("members")
+      .select("member_id, role, approval_status")
+      .eq("email", email)
+      .limit(1)
+      .maybeSingle();
+
+  let { data } = await read();
+
+  if (!data) {
+    const { error } = await supabase.rpc("ensure_member_row");
+    if (!error) ({ data } = await read());
+  }
+
+  return (data as MemberRow | null) ?? null;
+}
+
 /** Build an AuthUser from Supabase user metadata */
 function buildAuthUser(supabaseUser: {
   id: string;
@@ -96,6 +134,7 @@ function buildAuthUser(supabaseUser: {
     name,
     email: supabaseUser.email || "",
     role: "user", // Default, will be updated from members table
+    approvalStatus: null, // Default, will be updated from members table
     emailVerified: !!supabaseUser.email_confirmed_at,
     createdAt: supabaseUser.created_at,
     avatharInitials: getInitials(name),
@@ -120,19 +159,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (session?.user) {
         const authUser = buildAuthUser(session.user);
 
-        // Look up member data from the members table
         if (session.user.email) {
-          const { data: memberRows } = await supabase
-            .from('members')
-            .select('member_id, role')
-            .eq('email', session.user.email)
-            .limit(1)
-            .single();
+          const member = await fetchMemberRow(supabase, session.user.email);
 
-          if (memberRows) {
-            authUser.id = memberRows.member_id;
-            authUser.memberId = memberRows.member_id;
-            authUser.role = memberRows.role as UserRole;
+          if (member) {
+            authUser.id = member.member_id;
+            authUser.memberId = member.member_id;
+            authUser.role = member.role as UserRole;
+            authUser.approvalStatus = member.approval_status;
           }
         }
 
@@ -148,19 +182,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (session?.user) {
           const authUser = buildAuthUser(session.user);
 
-          // Look up member data from the members table
           if (session.user.email) {
-            const { data: memberRows } = await supabase
-              .from('members')
-              .select('member_id, role')
-              .eq('email', session.user.email)
-              .limit(1)
-              .single();
+            const member = await fetchMemberRow(supabase, session.user.email);
 
-            if (memberRows) {
-              authUser.id = memberRows.member_id;
-              authUser.memberId = memberRows.member_id;
-              authUser.role = memberRows.role as UserRole;
+            if (member) {
+              authUser.id = member.member_id;
+              authUser.memberId = member.member_id;
+              authUser.role = member.role as UserRole;
+              authUser.approvalStatus = member.approval_status;
             }
           }
 
@@ -194,21 +223,37 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     if (data.user) {
-      // Look up member data from the members table by email
-      const { data: memberRows } = await supabase
-        .from('members')
-        .select('member_id, role')
-        .eq('email', data.user.email!)
-        .limit(1)
-        .single();
-
       const authUser = buildAuthUser(data.user);
 
-      if (memberRows) {
-        authUser.id = memberRows.member_id;
-        authUser.memberId = memberRows.member_id;
-        authUser.role = memberRows.role as UserRole;
+      if (data.user.email) {
+        const member = await fetchMemberRow(supabase, data.user.email);
+
+        if (member) {
+          authUser.id = member.member_id;
+          authUser.memberId = member.member_id;
+          authUser.role = member.role as UserRole;
+          authUser.approvalStatus = member.approval_status;
+        }
       }
+
+      // The credentials were valid, but the sign-up approval gate is a
+      // separate decision. End the session again so no protected route
+      // is reachable, and say where the request stands.
+      if (authUser.approvalStatus !== "approved") {
+        await supabase.auth.signOut();
+
+        const msg =
+          authUser.approvalStatus === "rejected"
+            ? "Your request to join was declined. Please contact the library for details."
+            : authUser.approvalStatus === "waiting"
+              ? "Your account is awaiting approval. You'll get access once an admin reviews your request."
+              : "Your account isn't set up yet. Please contact the library for help.";
+
+        setError(msg);
+        return { success: false, error: msg };
+      }
+      console.log(authUser);
+      console.log(data,error);
 
       setUser(authUser);
       return { success: true, authUser };

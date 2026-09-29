@@ -13,9 +13,6 @@ import DeleteBookModal from "@/components/features/admin-delete-book-modal";
 
 import RowActions from "@/components/features/admin-book-row-actions";
 
-
-
-
 interface Props {
   searchParams: Promise<{
     q?: string;

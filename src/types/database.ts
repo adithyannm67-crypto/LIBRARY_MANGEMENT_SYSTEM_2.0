@@ -25,6 +25,15 @@ export interface Book {
 export type MemberStatus = 'active' | 'suspended' | 'expired';
 export type MemberTier = 'Standard' | 'Premium' | 'Staff';
 
+/**
+ * Sign-up approval gate (members.approval_status).
+ *
+ * Separate axis from `MemberStatus`: that one is the membership
+ * lifecycle (active/suspended/expired), this one decides whether an
+ * admin has let the person into the app at all.
+ */
+export type ApprovalStatus = 'waiting' | 'approved' | 'rejected';
+
 export interface Member {
   member_id: string;
   name: string;
@@ -33,6 +42,7 @@ export interface Member {
   avatarInitials: string;
   role: 'admin' | 'user';
   status: MemberStatus;
+  approval_status: ApprovalStatus;
   tier: MemberTier;
   memberSince: string;
   institution?: string;

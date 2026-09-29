@@ -38,14 +38,18 @@ export async function updateSession(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser()
 
   const pathname = request.nextUrl.pathname;
+  const isAdminPath = pathname === '/admin' || pathname.startsWith('/admin/');
   const isPublicPath =
     pathname === '/' ||
-    pathname.startsWith('/api') ||
+    pathname.startsWith('/api/') ||
+    pathname === '/api' ||
     pathname.startsWith('/sign-in') ||
     pathname.startsWith('/sign-up') ||
     pathname.startsWith('/forgot-password') ||
     pathname.startsWith('/reset-password') ||
     pathname.startsWith('/verify-email') ||
+    pathname === '/pending-review' ||
+    pathname === '/request-declined' ||
     pathname === '/oauth/consent';
 
   if (!user && !isPublicPath) {
@@ -53,6 +57,38 @@ export async function updateSession(request: NextRequest) {
     const url = request.nextUrl.clone()
     url.pathname = '/sign-in'
     return NextResponse.redirect(url)
+  }
+
+  // Sign-up approval gate. One lookup feeds both the gate and the
+  // admin-role check below. RLS allows reading your own row (and an
+  // admin reading every row), so this sees the real approval status —
+  // it is not something the client can talk its way past.
+  if (user && !isPublicPath) {
+    const { data: member } = await supabase
+      .from('members')
+      .select('role, approval_status')
+      .eq('email', user.email!)
+      .limit(1)
+      .maybeSingle()
+
+    // No row, 'waiting', or 'rejected' — none of them may come in.
+    if (member?.approval_status !== 'approved') {
+      const url = request.nextUrl.clone()
+      url.pathname =
+        member?.approval_status === 'rejected'
+          ? '/request-declined'
+          : '/pending-review'
+      url.search = ''
+      return NextResponse.redirect(url)
+    }
+
+    // Admin area requires the 'admin' role from the members table.
+    if (isAdminPath && member.role !== 'admin') {
+      const url = request.nextUrl.clone()
+      url.pathname = '/user/dashboard'
+      url.search = ''
+      return NextResponse.redirect(url)
+    }
   }
 
   // IMPORTANT: You *must* return the supabaseResponse object as it is.
