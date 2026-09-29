@@ -30,10 +30,12 @@ export default function SignupPage() {
   // not on the parent Suspense boundary" internal error.
   //
   // New accounts are created as 'waiting', so the landing spot is the
-  // pending-approval screen — not the dashboard.
+  // approval-status screen — not the dashboard. That page reads
+  // members.approval_status, so it shows "under review" / "declined" /
+  // "approved" from the DB rather than from anything passed here.
   useEffect(() => {
     if (signedUp) {
-      router.push("/pending-review");
+      router.push("/approval-status");
     }
   }, [signedUp, router]);
 

@@ -38,6 +38,17 @@ export async function updateSession(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser()
 
   const pathname = request.nextUrl.pathname;
+
+  // The approval screen used to be two routes: /pending-review for
+  // 'waiting' and /request-declined for 'rejected'. Both states are one
+  // page now (it reads approval_status itself), so old links and old
+  // bookmarks land there instead of on a 404.
+  if (pathname === '/pending-review' || pathname === '/request-declined') {
+    const url = request.nextUrl.clone()
+    url.pathname = '/approval-status'
+    return NextResponse.redirect(url)
+  }
+
   const isAdminPath = pathname === '/admin' || pathname.startsWith('/admin/');
   const isPublicPath =
     pathname === '/' ||
@@ -48,8 +59,7 @@ export async function updateSession(request: NextRequest) {
     pathname.startsWith('/forgot-password') ||
     pathname.startsWith('/reset-password') ||
     pathname.startsWith('/verify-email') ||
-    pathname === '/pending-review' ||
-    pathname === '/request-declined' ||
+    pathname === '/approval-status' ||
     pathname === '/oauth/consent';
 
   if (!user && !isPublicPath) {
@@ -71,13 +81,12 @@ export async function updateSession(request: NextRequest) {
       .limit(1)
       .maybeSingle()
 
-    // No row, 'waiting', or 'rejected' — none of them may come in.
+    // No row, 'waiting', or 'rejected' — none of them may come in. They
+    // all go to the one approval-status page, which picks the message
+    // from the DB.
     if (member?.approval_status !== 'approved') {
       const url = request.nextUrl.clone()
-      url.pathname =
-        member?.approval_status === 'rejected'
-          ? '/request-declined'
-          : '/pending-review'
+      url.pathname = '/approval-status'
       url.search = ''
       return NextResponse.redirect(url)
     }
