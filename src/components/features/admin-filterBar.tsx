@@ -29,8 +29,6 @@ export default function Filterbar({ cats }: Props) {
   const tabFields = fields.find((field) => field.type === "tabs") ?? null;
   const status = tabFields ? params.get(tabFields.param) ?? "" : "";
 
-  console.log("Filterbar", { pathname, fields, inputFields, selectFields, tabFields, status });
-
   return (
     <div className={styles.filterBar}>
       {inputFields.length > 0 &&

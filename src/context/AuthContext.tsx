@@ -252,9 +252,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setError(msg);
         return { success: false, error: msg };
       }
-      console.log(authUser);
-      console.log(data,error);
-
       setUser(authUser);
       return { success: true, authUser };
     }
