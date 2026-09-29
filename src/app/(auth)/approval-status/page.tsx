@@ -2,7 +2,9 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { ArrowLeft, Clock, XCircle } from "lucide-react";
+import clsx from "clsx";
 
 import Button from "@/components/ui/Button";
 import { useAuth } from "@/context/AuthContext";
@@ -10,113 +12,148 @@ import { createClient } from "@/lib/client";
 import type { ApprovalStatus } from "@/types/database";
 import styles from "../AuthForm.module.css";
 
-/**
- * One screen for the whole sign-up approval lifecycle, replacing the old
- * /pending-review and /request-declined pair.
- *
- * The database is the source of truth (members.approval_status), not this
- * page's state: we read it on mount, on demand, and on a slow poll, so an
- * admin's decision shows up here without the visitor reloading — and an
- * approved member is sent on into the app instead of waiting forever.
- *
- *   waiting   -> "Request under review"
- *   rejected  -> "Request declined"
- *   approved  -> redirect to the dashboard (or to sign-in if signed out)
- *
- * Middleware gates every protected route with the same column; this page
- * only chooses the message and moves approved members along.
- */
+const POLL_INTERVAL_MS = 10_000;
+
+const TITLES: Record<ApprovalStatus, string> = {
+  waiting: "Request under review",
+  rejected: "Request declined",
+  approved: "You're approved",
+};
+
+const NO_REQUEST_MESSAGE =
+  "We couldn't find a sign-up request for this session. If you just created an account, confirm your email and sign in — the request shows up here once you do.";
+
+function getSubtitle({
+  status,
+  name,
+  checking,
+}: {
+  status: ApprovalStatus | null;
+  name?: string;
+  checking: boolean;
+}): string {
+  const greeting = name ? `Thanks, ${name}. ` : "";
+
+  if (status === "approved") return "Opening your dashboard…";
+
+  if (status === "rejected") {
+    const prefix = name ? `Sorry, ${name}. ` : "";
+    return `${prefix}Your request to join was declined, so this account can't be used to sign in. If you believe this is a mistake, please contact the library directly.`;
+  }
+
+  if (status === "waiting") {
+    return `${greeting}Your account has been created, but an admin still needs to approve it before you can sign in. You'll get access as soon as your request has been reviewed.`;
+  }
+
+  if (checking) return "Checking your request status…";
+
+  return NO_REQUEST_MESSAGE;
+}
+
 export default function ApprovalStatusPage() {
   const router = useRouter();
   const { user, logout } = useAuth();
 
-  const [status, setStatus] = useState<ApprovalStatus | null>(null);
+  const [status, setStatus] = useState<ApprovalStatus | null>("waiting");
   const [hasSession, setHasSession] = useState(false);
   const [checking, setChecking] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const check = useCallback(async () => {
-    const supabase = createClient();
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
+    try {
+      const supabase = createClient();
+      const {
+        data: { session },
+        error: sessionError,
+      } = await supabase.auth.getSession();
 
-    setHasSession(!!session);
+      if (sessionError) throw new Error(sessionError.message);
 
-    const email = session?.user?.email;
-    if (!email) {
-      // Signed out (or email not confirmed yet): there is nothing we can
-      // read — RLS only lets you see your own row.
-      setStatus(null);
+      setHasSession(!!session);
+
+      const email = session?.user?.email;
+      if (!email) {
+        setStatus(null);
+        return;
+      }
+
+      const { data, error: rowError } = await supabase
+        .from("members")
+        .select("approval_status")
+        .eq("email", email)
+        .limit(1)
+        .maybeSingle();
+
+      if (rowError) throw new Error(rowError.message);
+
+      setError(null);
+      setStatus(data?.approval_status ?? null);
+    } catch (e) {
+      setError(
+        e instanceof Error && e.message
+          ? e.message
+          : "Could not reach the server.",
+      );
+    } finally {
       setChecking(false);
-      return;
     }
-
-    const { data } = await supabase
-      .from("members")
-      .select("approval_status")
-      .eq("email", email)
-      .limit(1)
-      .maybeSingle();
-
-    setStatus(data?.approval_status ?? null);
-    setChecking(false);
   }, []);
 
-  // Initial read, plus a 10s poll so a decision made in the admin panel
-  // shows up here by itself.
   useEffect(() => {
-    check();
-    const id = setInterval(check, 10_000);
-    return () => clearInterval(id);
+    const first = Promise.resolve().then(check);
+    const id = setInterval(check, POLL_INTERVAL_MS);
+    return () => {
+      clearInterval(id);
+      void first;
+    };
   }, [check]);
 
-  // Approved: leave this screen. With a session open the dashboard,
-  // otherwise they still have to sign in.
   useEffect(() => {
     if (status !== "approved") return;
     router.replace(hasSession ? "/user/dashboard" : "/sign-in");
   }, [status, hasSession, router]);
 
+  if (error) {
+    throw new Error(error);
+  }
+
   const declined = status === "rejected";
   const approved = status === "approved";
 
-  const title = approved
-    ? "You're approved"
-    : declined
-      ? "Request declined"
-      : "Request under review";
+  const title = status ? TITLES[status] : TITLES.waiting;
+  const subtitle = getSubtitle({
+    status,
+    name: user?.name,
+    checking,
+  });
 
-  const subtitle = approved
-    ? "Opening your dashboard…"
-    : declined
-      ? `${user ? `Sorry, ${user.name}. ` : ""}Your request to join was declined, so this account can't be used to sign in. If you believe this is a mistake, please contact the library directly.`
-      : status === "waiting"
-        ? `${user ? `Thanks, ${user.name}. ` : ""}Your account has been created, but an admin still needs to approve it before you can sign in. You'll get access as soon as your request has been reviewed.`
-        : "We couldn't find a sign-up request for this session. If you just created an account, confirm your email and sign in — the request shows up here once you do.";
+  const handleCheckAgain = () => {
+    setChecking(true);
+    void check();
+  };
+
+  const handleSignOut = () => {
+    void logout().catch((e: unknown) =>
+      setError(
+        e instanceof Error && e.message
+          ? e.message
+          : "Could not sign you out. Please try again.",
+      ),
+    );
+  };
 
   return (
     <div className="flex overflow-y-auto flex-col gap-3">
-      <button
-        className="inline-flex cursor-pointer transition items-center gap-1.25 text-xs font-medium text-muted-foreground border border-none p-0 mb-5 hover:text-foreground"
-        onClick={() => router.push("/")}
-      >
+      <Link className={styles.back} href="/">
         <ArrowLeft size={13} /> Back to home
-      </button>
+      </Link>
 
       <div className={styles.successState}>
         <div
-          className={styles.successIcon}
-          style={
-            declined
-              ? {
-                  background:
-                    "color-mix(in srgb, var(--destructive) 12%, transparent)",
-                  color: "var(--destructive)",
-                  borderColor:
-                    "color-mix(in srgb, var(--destructive) 22%, transparent)",
-                }
-              : undefined
-          }
+          className={clsx(
+            styles.successIcon,
+            declined && styles.successIconDeclined,
+          )}
         >
           {declined ? <XCircle size={24} /> : <Clock size={24} />}
         </div>
@@ -125,39 +162,30 @@ export default function ApprovalStatusPage() {
         <p className={styles.successSub}>{subtitle}</p>
 
         {!approved && (
-          <>
+          <div className={styles.actionStack}>
             <Button
               variant="outline"
               fullWidth
               loading={checking}
-              onClick={() => {
-                setChecking(true);
-                void check();
-              }}
+              onClick={handleCheckAgain}
             >
               Check status again
             </Button>
 
             {hasSession && (
-              <div style={{ marginTop: 10 }}>
-                <Button variant="outline" fullWidth onClick={() => logout()}>
-                  Sign out
-                </Button>
-              </div>
+              <Button variant="outline" fullWidth onClick={handleSignOut}>
+                Sign out
+              </Button>
             )}
-          </>
+          </div>
         )}
       </div>
 
       <div className={styles.footer}>
         {declined ? "Not you?" : "Changed your mind?"}{" "}
-        <button
-          type="button"
-          className={styles.footerLink}
-          onClick={() => router.push("/sign-in")}
-        >
+        <Link href="/sign-in" className={styles.footerLink}>
           {declined ? "Go to sign in" : "Try signing in"}
-        </button>
+        </Link>
       </div>
     </div>
   );
