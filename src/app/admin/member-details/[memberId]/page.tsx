@@ -1,7 +1,7 @@
 import { AlertTriangle } from "lucide-react";
 
 import { createClient } from "@/lib/server";
-import AdminMemberDetailsClient from "@/components/features/admin-member-details";
+import AdminMemberDetailsView from "@/components/features/member-details-view";
 import type { Member } from "@/types/database";
 import styles from "@/styles/admin-shared.module.css";
 
@@ -77,5 +77,5 @@ export default async function AdminMemberDetailsPage({ params }: Props) {
     status: l.borrowrecord_status,
   }));
 
-  return <AdminMemberDetailsClient member={member} loans={loans} />;
+  return <AdminMemberDetailsView member={member} loans={loans} />;
 }
