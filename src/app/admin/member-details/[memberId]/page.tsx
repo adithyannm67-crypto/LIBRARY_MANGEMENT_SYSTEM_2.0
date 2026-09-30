@@ -1,7 +1,7 @@
 import { AlertTriangle } from "lucide-react";
 
 import { createClient } from "@/lib/server";
-import AdminMemberDetailsClient from "@/components/features/admin-member-details-client";
+import AdminMemberDetailsClient from "@/components/features/admin-member-details";
 import type { Member } from "@/types/database";
 import styles from "@/styles/admin-shared.module.css";
 
@@ -59,7 +59,6 @@ export default async function AdminMemberDetailsPage({ params }: Props) {
       due_at: string;
       returned_at: string | null;
       borrowrecord_status: string;
-      book_id: string;
       booksOld: { title: string; author: string } | null;
     }[]>();
 
