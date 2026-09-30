@@ -1,7 +1,7 @@
 import { AlertTriangle } from "lucide-react";
 
 import { getMember, getMemberLoans } from "@/utils/memberQueries";
-import AdminMemberDetailsView from "@/components/features/member-details-view";
+import AdminMemberDetailsUrlHandler from "@/components/features/member-details-url-handler";
 import type { Member } from "@/types/database";
 import styles from "@/styles/admin-shared.module.css";
 
@@ -26,5 +26,5 @@ export default async function AdminMemberDetailsPage({ params }: Props) {
 
   const loans = await getMemberLoans(memberId);
 
-  return <AdminMemberDetailsView member={member} loans={loans} />;
+  return <AdminMemberDetailsUrlHandler member={member} loans={loans} />;
 }
