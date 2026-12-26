@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
-
+import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { validateSignupForm } from "@/utils/authValidation";
 import { getPasswordStrength } from "@/utils/authUtils";
@@ -70,12 +70,13 @@ export default function SignupPage() {
   return (
     <div className="flex overflow-y-auto flex-col gap-3">
       <div className="mb-4.5">
-        <button
-          className="inline-flex cursor-pointer transition items-center gap-1.25 text-xs font-medium text-muted-foreground border border-none p-0 mb-5 hover:text-foreground"
-          onClick={backToHome}
+        <div
+          className="flex items-center gap-2 cursor-pointer"
         >
-          <ArrowLeft size={13} /> Back to home
-        </button>
+          <ArrowLeft size={13} /> <Link href="/" className="sr-only">
+            Back to home
+          </Link>
+        </div>
         <h1 className={styles.title}>Create your account</h1>
         <p className={styles.subtitle}>
           Get started with LibraryOS — free for up to 500 books.
@@ -124,30 +125,8 @@ export default function SignupPage() {
           />
 
           {/* Password strength meter */}
-          {strength && (
-            <div className={styles.strengthMeter}>
-              <div className={styles.strengthBars}>
-                {[0, 1, 2, 3, 4].map((i) => (
-                  <div
-                    key={i}
-                    className={styles.strengthBar}
-                    style={{
-                      background:
-                        i < strength.score ? strength.color : "var(--border)",
-                    }}
-                  />
-                ))}
-              </div>
-              <div
-                className={styles.strengthLabel}
-                style={{ color: strength.color }}
-              >
-                {strength.label}
-              </div>
-            </div>
-          )}
+          <StrengthMeterFeature strength={strength} password={password} />
         </div>
-
         <Input
           label="Confirm password"
           type="password"
@@ -170,28 +149,62 @@ export default function SignupPage() {
         </Button>
       </form>
 
-      <p className={styles.terms}>
-        By creating an account you agree to our{" "}
-        <button type="button" className={styles.termsLink}>
-          Terms of Service
-        </button>{" "}
-        and{" "}
-        <button type="button" className={styles.termsLink}>
-          Privacy Policy
-        </button>
-        .
-      </p>
+
 
       <div className={styles.footer}>
         Already have an account?{" "}
-        <button
-          type="button"
-          className={styles.footerLink}
-          onClick={() => router.push("/sign-in")}
-        >
+        <Link href="/sign-in" className={styles.footerLink}>
           Sign in
-        </button>
+        </Link>
       </div>
     </div>
   );
+}
+
+
+
+const StrengthMeterFeature = ({ strength, password }: { strength: any; password: string }) => {
+
+  return strength && (
+    <div className={styles.strengthMeter}>
+      <div className={styles.strengthBars}>
+        {[0, 1, 2, 3, 4].map((i) => (
+          <div
+            key={i}
+            className={styles.strengthBar}
+            style={{
+              background:
+                i < strength.score ? strength.color : "var(--border)",
+            }}
+          />
+        ))}
+      </div>
+      <div
+        className={styles.strengthLabel}
+        style={{ color: strength.color }}
+      >
+        {strength.label}
+      </div>
+    </div>
+  )
+}
+
+
+
+
+/* FEATURES FOR FUTURE  */
+
+const TermsOfServicePrivacyPolicyFeature = () => {
+  return (<p className={styles.terms}>
+    By creating an account you agree to our{" "}
+
+    <button type="button" className={styles.termsLink}>
+      Terms of Service
+    </button>{" "}
+    and{" "}
+    <button type="button" className={styles.termsLink}>
+      Privacy Policy
+    </button>
+    .
+  </p>)
 }
