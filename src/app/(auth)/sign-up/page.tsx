@@ -24,6 +24,8 @@ export default function SignupPage() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [signedUp, setSignedUp] = useState(false);
 
+  console.error(error);
+
   // Navigate after a successful signup. The navigation runs in an effect (after
   // the async signup action has fully settled) rather than inside the async
   // event handler — this avoids React 19.2's "cleaning up async info that was
@@ -137,6 +139,11 @@ export default function SignupPage() {
           autoComplete="new-password"
           required
         />
+        {error && (
+          <div>
+            {error}
+          </div>
+        )}
 
         <Button
           type="submit"
