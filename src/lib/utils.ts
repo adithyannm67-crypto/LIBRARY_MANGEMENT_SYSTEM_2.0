@@ -6,7 +6,7 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 /** Deterministic hash of a string into an HSL hue. */
-function hashHue(str: string) {
+export function hashHue(str: string) {
   let h = 0;
   for (let i = 0; i < str.length; i++) {
     h = (h * 31 + str.charCodeAt(i)) % 360;

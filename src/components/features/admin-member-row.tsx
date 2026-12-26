@@ -1,10 +1,14 @@
 "use client";
 import { useState } from "react";
+import { Pencil, Trash2 } from "lucide-react";
 import styles from "@/styles/admin-shared.module.css";
 import Button from "@/components/ui/Button";
+import MemberEditModal from "@/components/features/admin-member-edit-modal";
+import MemberDeleteModal from "@/components/features/admin-member-delete-modal";
 
 import { useRouter } from "next/navigation";
 import type { Member } from "@/types/database";
+import { hashHue } from "@/lib/utils";
 
 const STATUS_CLS: Record<string, string> = {
   active: "badgeActive",
@@ -19,11 +23,23 @@ const TIER_CLS: Record<string, string> = {
 
 export default function MemberRow({ m }: { m: Member }) {
   const router = useRouter();
+  const [editing, setEditing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  // The row is clickable, so every action inside it has to stop the click
+  // from also navigating to member-details.
+  const openModal = (
+    setter: (v: boolean) => void,
+  ) => (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setter(true);
+  };
+
   return (
     <tr
       key={m.member_id}
       className={styles.clickable}
-      onClick={() => router.push(`/admin/member-details/${m.member_id}`)}
+      
     >
       <td>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -32,7 +48,11 @@ export default function MemberRow({ m }: { m: Member }) {
               width: 32,
               height: 32,
               borderRadius: "50%",
-              background: `hsl(${m.member_id.charCodeAt(1) * 37}deg 55% 60%)`,
+              // hashHue over member_id, so a member keeps the same avatar
+              // colour here and on their details page. The previous
+              // `charCodeAt(1) * 37` collided: m1, m10 and m100 all hashed to
+              // the same hue because they share their second character.
+              background: `hsl(${hashHue(m.member_id)}deg 55% 60%)`,
               color: "#fff",
               fontWeight: 700,
               fontSize: 12,
@@ -92,16 +112,54 @@ export default function MemberRow({ m }: { m: Member }) {
         </span>
       </td>
       <td>
-        <Button
-          variant="ghost"
-          size="xs"
-          onClick={(e) => {
-            e.stopPropagation();
-            router.push(`/admin/member-details/${m.member_id}`);
-          }}
-        >
-          View
-        </Button>
+        <div className={styles.rowActions}>
+          <Button
+            variant="ghost"
+            size="xs"
+            leadingIcon={<Pencil size={12} />}
+            onClick={openModal(setEditing)}
+          >
+            Edit
+          </Button>
+          <Button
+            variant="ghost"
+            size="xs"
+            iconOnly
+            leadingIcon={<Trash2 size={13} />}
+            aria-label={`Remove ${m.name}`}
+            onClick={openModal(setDeleting)}
+          />
+          <Button
+            variant="ghost"
+            size="xs"
+            onClick={(e) => {
+              e.stopPropagation();
+              router.push(`/admin/member-details/${m.member_id}`);
+            }}
+          >
+            View
+          </Button>
+        </div>
+        {editing && (
+          <MemberEditModal
+            member={m}
+            onClose={() => setEditing(false)}
+            onSaved={() => {
+              setEditing(false);
+              router.refresh();
+            }}
+          />
+        )}
+        {deleting && (
+          <MemberDeleteModal
+            member={m}
+            onClose={() => setDeleting(false)}
+            onDeleted={() => {
+              setDeleting(false);
+              router.refresh();
+            }}
+          />
+        )}
       </td>
     </tr>
   );

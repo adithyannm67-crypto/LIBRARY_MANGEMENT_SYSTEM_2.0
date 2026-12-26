@@ -20,16 +20,21 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [loggedIn, setLoggedIn] = useState(false);
 
   // Navigate after a successful login. The navigation runs in an effect (after
   // the async login action has fully settled) rather than inside the async
   // event handler — this avoids React 19.2's "cleaning up async info that was
   // not on the parent Suspense boundary" internal error.
+  //
+  // Only redirect after this form's login succeeded. Redirecting when a
+  // session already exists would bounce anyone who opens /sign-in straight
+  // to the dashboard, which looks like an automatic login.
   useEffect(() => {
-    if (user) {
-      router.push(`${user.role}/dashboard`);
+    if (loggedIn) {
+      router.push(`${user?.role ?? "user"}/dashboard`);
     }
-  }, [user, router]);
+  }, [loggedIn, user, router]);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -42,7 +47,10 @@ export default function LoginPage() {
     }
     setFieldErrors({});
 
-    await login({ email, password, rememberMe });
+    const res = await login({ email, password, rememberMe });
+    if (res.success) {
+      setLoggedIn(true);
+    }
   }
 
   const backToHome = () => {
@@ -179,10 +187,10 @@ const DemoHint = ({
 }) => {
   return (
     <button
+      type="button"
       onClick={() => {
         setEmail(email);
         setPassword(password);
-      
       }}
       style={{
         padding: "10px 14px",
