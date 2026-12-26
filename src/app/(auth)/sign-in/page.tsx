@@ -1,5 +1,6 @@
 "use client";
 
+
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -11,14 +12,15 @@ import { useAuth } from "@/context/AuthContext";
 import { validateLoginForm } from "@/utils/authValidation";
 import styles from "../AuthForm.module.css";
 
+
 export default function LoginPage() {
+
   const router = useRouter();
   const { login, isLoading, error, clearError, user } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [loggedIn, setLoggedIn] = useState(false);
 
@@ -47,7 +49,7 @@ export default function LoginPage() {
     }
     setFieldErrors({});
 
-    const res = await login({ email, password, rememberMe });
+    const res = await login({ email, password });
     if (res.success) {
       setLoggedIn(true);
     }
@@ -56,7 +58,7 @@ export default function LoginPage() {
   const backToHome = () => {
     router.push("/");
   };
-  if(error) {
+  if (error) {
     throw new Error(error);
   }
 
@@ -76,23 +78,23 @@ export default function LoginPage() {
       </div>
 
       {/* Demo hint */}
-      
-      
+
+
 
       <form className={styles.form} onSubmit={handleSubmit} noValidate>
         {[
-        { e: "alice@library.dev", p: "password123" },
-        { e: "bob@library.dev", p: "password123" },
-      ].map((cred, index) => (
-        <DemoHint
-          key={index}
-          setEmail={setEmail}
-          setPassword={setPassword}
-          
-          email={cred.e}
-          password={cred.p}
-        />
-      ))}
+          { e: "alice@library.dev", p: "password123" },
+          { e: "bob@library.dev", p: "password123" },
+        ].map((cred, index) => (
+          <DemoHint
+            key={index}
+            setEmail={setEmail}
+            setPassword={setPassword}
+
+            email={cred.e}
+            password={cred.p}
+          />
+        ))}
         <Input
           label="Email address"
           type="email"
@@ -120,25 +122,8 @@ export default function LoginPage() {
             />
           }
         />
-        <div className={styles.forgotLink}>
-          <button
-            type="button"
-            className={styles.footerLink}
-            onClick={() => router.push("/forgot-password")}
-          >
-            Forgot password?
-          </button>
-        </div>
 
-        <label className={styles.checkRow}>
-          <input
-            type="checkbox"
-            checked={rememberMe}
-            onChange={(e) => setRememberMe(e.target.checked)}
-            style={{ accentColor: "var(--accent)", width: 14, height: 14 }}
-          />
-          Remember me for 30 days
-        </label>
+
 
         <Button
           type="submit"
@@ -153,10 +138,7 @@ export default function LoginPage() {
 
       <div className={styles.divider}>or continue with</div>
 
-      <button className={styles.socialBtn} type="button">
-        <FcGoogle size={20} className="mr-0.5" />
-        Continue with Google
-      </button>
+
 
       <div className={styles.footer}>
         Don't have an account?{" "}
@@ -172,16 +154,21 @@ export default function LoginPage() {
   );
 }
 
+
+
+
+
+
 const DemoHint = ({
   setEmail,
   setPassword,
   email,
   password,
-  
+
 }: {
   setEmail: React.Dispatch<React.SetStateAction<string>>;
   setPassword: React.Dispatch<React.SetStateAction<string>>;
-  
+
   email: string;
   password: string;
 }) => {
@@ -208,3 +195,45 @@ const DemoHint = ({
     </button>
   );
 };
+
+
+
+/* FEATURES FOR FUTURE  */
+
+const RememberMeFeature = () => {
+
+  const [rememberMe, setRememberMe] = useState(false);
+  <label className={styles.checkRow}>
+    <input
+      type="checkbox"
+      checked={rememberMe}
+      onChange={(e) => setRememberMe(e.target.checked)}
+      style={{ accentColor: "var(--accent)", width: 14, height: 14 }}
+    />
+    Remember me for 30 days
+  </label>
+}
+
+const ForgotPasswordFeature = () => {
+const router = useRouter();
+
+
+  <div className={styles.forgotLink}>
+    <button
+      type="button"
+      className={styles.footerLink}
+      onClick={() => router.push("/forgot-password")}
+    >
+      Forgot password?
+    </button>
+  </div>
+
+}
+
+const SocialLoginFeature = () => {
+  <button className={styles.socialBtn} type="button">
+    <FcGoogle size={20} className="mr-0.5" />
+    Continue with Google
+  </button>
+
+}
