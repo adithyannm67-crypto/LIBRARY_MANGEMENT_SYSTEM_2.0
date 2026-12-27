@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import Button from "@/components/ui/Button";
@@ -22,22 +22,6 @@ export default function SignupPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [signedUp, setSignedUp] = useState(false);
-
-  // Navigate after a successful signup. The navigation runs in an effect (after
-  // the async signup action has fully settled) rather than inside the async
-  // event handler — this avoids React 19.2's "cleaning up async info that was
-  // not on the parent Suspense boundary" internal error.
-  //
-  // New accounts are created as 'waiting', so the landing spot is the
-  // approval-status screen — not the dashboard. That page reads
-  // members.approval_status, so it shows "under review" / "declined" /
-  // "approved" from the DB rather than from anything passed here.
-  useEffect(() => {
-    if (signedUp) {
-      router.push("/approval-status");
-    }
-  }, [signedUp, router]);
 
   const strength = password ? getPasswordStrength(password) : null;
 
@@ -59,7 +43,7 @@ export default function SignupPage() {
 
     const res = await signup({ name, email, password, confirmPassword });
     if (res.success) {
-      setSignedUp(true);
+      router.replace("/approval-status");
     }
   }
 
