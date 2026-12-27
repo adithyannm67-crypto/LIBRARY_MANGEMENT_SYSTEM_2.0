@@ -58,13 +58,13 @@ function lastNMonthKeys(n: number) {
 export default async function DashboardPage() {
   const member = await getCurrentMember();
 
-  if (!member) {
+      if (!member) {
     return (
       <div className={styles.page}>
         <UserDashboardHeader />
         <Card>
-          <Card.Body>
-            <p style={{ color: "var(--muted-foreground)", fontSize: 13 }}>
+          <Card.Body className="pt-4">
+            <p className="text-muted-foreground text-sm">
               Could not load your member profile.
             </p>
           </Card.Body>
@@ -74,6 +74,21 @@ export default async function DashboardPage() {
   }
 
   const { activeLoans, history, historyTotal } = await getMemberDetails(member.member_id);
+
+  if (!member) {
+    return (
+      <div className={styles.page}>
+        <UserDashboardHeader />
+        <Card>
+          <Card.Body className="pt-4">
+            <p className="text-muted-foreground text-sm">
+              Could not load your member profile.
+            </p>
+          </Card.Body>
+        </Card>
+      </div>
+    );
+  }
 
   const sortedActive = [...activeLoans].sort((a, b) => daysUntil(a.dueAt) - daysUntil(b.dueAt));
   const overdueLoans = sortedActive.filter((l) => l.status === "overdue" || daysUntil(l.dueAt) < 0);
@@ -132,36 +147,18 @@ export default async function DashboardPage() {
               <Card.Title>Currently reading</Card.Title>
               <Link
                 href="/user/my-borrows"
-                style={{
-                  textDecoration: "none",
-                  fontSize: 12,
-                  color: "var(--accent)",
-                  background: "none",
-                  border: "none",
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 4,
-                }}
+                className="underline underline-offset-4 text-accent hover-nounderline"
               >
                 View all <ArrowRight size={12} />
               </Link>
             </Card.Header>
             <Card.Body style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               {currentLoans.length === 0 ? (
-                <p style={{ color: "var(--muted-foreground)", fontSize: 13 }}>
+                <p className="text-muted-foreground text-sm">
                   No active borrows.{" "}
                   <Link
                     href="/user/browse"
-                    style={{
-                      textDecoration: "none",
-                      background: "none",
-                      border: "none",
-                      color: "var(--accent)",
-                      cursor: "pointer",
-                      fontFamily: "inherit",
-                      fontSize: 13,
-                    }}
+                    className="underline underline-offset-4 text-accent hover-nounderline"
                   >
                     Browse the catalog
                   </Link>
@@ -182,28 +179,16 @@ export default async function DashboardPage() {
           />
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        <div className="flex flex-col gap-4">
           <div className={styles.miniCard}>
-            <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 8 }}>Borrow limit</div>
-            <div
-              style={{
-                height: 6,
-                borderRadius: 3,
-                background: "var(--border)",
-                overflow: "hidden",
-                marginBottom: 6,
-              }}
-            >
+            <div className="text-sm font-medium mb-2">Borrow limit</div>
+            <div className="h-2 rounded-full border border-[var(--border)] overflow-hidden mb-2">
               <div
-                style={{
-                  width: `${Math.min((activeLoans.length / 5) * 100, 100)}%`,
-                  height: "100%",
-                  background: activeLoans.length >= 5 ? "var(--destructive)" : "var(--accent)",
-                  borderRadius: 3,
-                }}
+                className={`h-full rounded-full bg-${activeLoans.length >= 5 ? "destructive" : "accent"} transition-colors duration-200`}
+                style={{ width: `${Math.min((activeLoans.length / 5) * 100, 100)}%` }}
               />
             </div>
-            <div style={{ fontSize: 11, color: "var(--muted-foreground)" }}>
+            <div className="text-xs text-[var(--muted-foreground)]">
               {activeLoans.length} of 5 slots used
             </div>
           </div>
@@ -212,19 +197,19 @@ export default async function DashboardPage() {
             <Card.Header>
               <Card.Title>Due soon</Card.Title>
             </Card.Header>
-            <Card.Body style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <Card.Body className="flex flex-col gap-4">
               {sortedActive.filter((l) => l.status !== "overdue" && daysUntil(l.dueAt) >= 0).slice(0, 3).length === 0 ? (
-                <p style={{ fontSize: 12, color: "var(--muted-foreground)" }}>No upcoming due dates.</p>
+                <p className="text-[var(--muted-foreground)]">No upcoming due dates.</p>
               ) : (
                 sortedActive
                   .filter((l) => l.status !== "overdue" && daysUntil(l.dueAt) >= 0)
                   .slice(0, 3)
                   .map((l) => (
-                    <div key={l.id} style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 12 }}>
-                      <span style={{ color: "var(--foreground)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    <div key={l.id} className="flex items-center justify-between">
+                      <span className="font-medium truncate">
                         {l.bookTitle || "Untitled"}
                       </span>
-                      <span style={{ color: daysUntil(l.dueAt) <= 3 ? "var(--warning)" : "var(--muted-foreground)", flexShrink: 0 }}>
+                      <span className={`text-[var(--${daysUntil(l.dueAt) <= 3 ? "warning" : "muted-foreground"})]}`}>
                         {fmtDateShort(l.dueAt)}
                       </span>
                     </div>
@@ -245,7 +230,7 @@ const StatsCard = ({ s }: { s: StatCardProps }) => {
       <div className={styles.statValue}>
         {s.value}
         {s?.max ? (
-          <span style={{ fontSize: 14, fontWeight: 500, color: "var(--muted-foreground)" }}> / {s.max}</span>
+          <span>/ {s.max}</span>
         ) : null}
       </div>
       <div className={styles.statLabel}>{s.label}</div>
