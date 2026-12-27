@@ -70,13 +70,13 @@ export default function SignupPage() {
   return (
     <div className="flex overflow-y-auto flex-col gap-3">
       <div className="mb-4.5">
-        <div
-          className="flex items-center gap-2 cursor-pointer"
+        <button
+          type="button"
+          className="inline-flex cursor-pointer transition items-center gap-1.25 text-xs font-medium text-muted-foreground border border-none p-0 mb-5 hover:text-foreground"
+          onClick={backToHome}
         >
-          <ArrowLeft size={13} /> <Link href="/" className="sr-only">
-            Back to home
-          </Link>
-        </div>
+          <ArrowLeft size={13} /> Back to home
+        </button>
         <h1 className={styles.title}>Create your account</h1>
         <p className={styles.subtitle}>
           Get started with LibraryOS — free for up to 500 books.
@@ -125,7 +125,7 @@ export default function SignupPage() {
           />
 
           {/* Password strength meter */}
-          <StrengthMeterFeature strength={strength} password={password} />
+          <StrengthMeterFeature strength={strength} />
         </div>
         <Input
           label="Confirm password"
@@ -138,9 +138,9 @@ export default function SignupPage() {
           required
         />
         {error && (
-          <div>
+          <p className="text-sm text-destructive mt-1" role="alert">
             {error}
-          </div>
+          </p>
         )}
 
         <Button
@@ -168,9 +168,11 @@ export default function SignupPage() {
 
 
 
-const StrengthMeterFeature = ({ strength, password }: { strength: any; password: string }) => {
+type PasswordStrength = { score: number; label: string; color: string };
 
-  return strength && (
+const StrengthMeterFeature = ({ strength }: { strength: PasswordStrength | null }) => {
+  if (!strength) return null;
+  return (
     <div className={styles.strengthMeter}>
       <div className={styles.strengthBars}>
         {[0, 1, 2, 3, 4].map((i) => (
@@ -178,38 +180,16 @@ const StrengthMeterFeature = ({ strength, password }: { strength: any; password:
             key={i}
             className={styles.strengthBar}
             style={{
-              background:
-                i < strength.score ? strength.color : "var(--border)",
+              background: i < strength.score ? strength.color : "var(--border)",
             }}
           />
         ))}
       </div>
-      <div
-        className={styles.strengthLabel}
-        style={{ color: strength.color }}
-      >
+      <div className={styles.strengthLabel} style={{ color: strength.color }}>
         {strength.label}
       </div>
     </div>
-  )
-}
+  );
+};
 
 
-
-
-/* FEATURES FOR FUTURE  */
-
-const TermsOfServicePrivacyPolicyFeature = () => {
-  return (<p className={styles.terms}>
-    By creating an account you agree to our{" "}
-
-    <button type="button" className={styles.termsLink}>
-      Terms of Service
-    </button>{" "}
-    and{" "}
-    <button type="button" className={styles.termsLink}>
-      Privacy Policy
-    </button>
-    .
-  </p>)
-}
