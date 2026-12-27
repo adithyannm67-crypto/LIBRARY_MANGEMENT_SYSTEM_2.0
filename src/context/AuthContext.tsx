@@ -96,22 +96,25 @@ async function fetchMemberRow(
   supabase: ReturnType<typeof createClient>,
   email: string,
 ): Promise<MemberRow | null> {
+  const normalized = email.trim();
   const read = () =>
     supabase
       .from("members")
       .select("member_id, role, approval_status")
-      .eq("email", email)
+      .ilike("email", normalized)
       .limit(1)
       .maybeSingle();
 
-  let { data } = await read();
+  const first = await read();
+  if (first.error) throw new Error(first.error.message);
+  if (first.data) return first.data as MemberRow;
 
-  if (!data) {
-    const { error } = await supabase.rpc("ensure_member_row");
-    if (!error) ({ data } = await read());
-  }
+  const ensured = await supabase.rpc("ensure_member_row");
+  if (ensured.error) throw new Error(ensured.error.message);
 
-  return (data as MemberRow | null) ?? null;
+  const second = await read();
+  if (second.error) throw new Error(second.error.message);
+  return (second.data as MemberRow | null) ?? null;
 }
 
 /** Build an AuthUser from Supabase user metadata */
