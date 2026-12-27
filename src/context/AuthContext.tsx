@@ -1,8 +1,9 @@
 "use client";
 
-import React, { createContext, useContext, useState, useCallback, useEffect } from "react";
+import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/client";
+import type { Session } from "@supabase/supabase-js";
 import type { ApprovalStatus } from "@/types/database";
 
 export type UserRole = "user" | "admin";
@@ -148,60 +149,54 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const router = useRouter();
   const [supabase] = useState(() => createClient());
+  const seqRef = useRef(0);
+  const loginInFlightRef = useRef(false);
 
   const clearError = useCallback(() => setError(null), []);
 
-  // On mount, check for existing session
-  useEffect(() => {
-    async function getSession() {
-      const { data: { session } } = await supabase.auth.getSession();
+  const reconcile = useCallback(
+    async (session: Session | null) => {
+      const seq = ++seqRef.current;
+      setIsLoading(true);
 
-      if (session?.user) {
+      try {
+        if (!session?.user) {
+          if (seq === seqRef.current) setUser(null);
+          return;
+        }
+
         const authUser = buildAuthUser(session.user);
-
         if (session.user.email) {
           const member = await fetchMemberRow(supabase, session.user.email);
-
+          if (seq !== seqRef.current) return;
           if (member) {
-            authUser.id = member.member_id;
             authUser.memberId = member.member_id;
             authUser.role = member.role as UserRole;
             authUser.approvalStatus = member.approval_status;
           }
         }
 
-        setUser(authUser);
+        if (seq === seqRef.current) setUser(authUser);
+      } catch {
+        if (seq === seqRef.current) setUser(null);
+      } finally {
+        if (seq === seqRef.current) setIsLoading(false);
       }
-      setIsLoading(false);
-    }
-    getSession();
+    },
+    [supabase],
+  );
 
-    // Listen for auth state changes (login/logout/token refresh)
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (_event, session) => {
-        if (session?.user) {
-          const authUser = buildAuthUser(session.user);
-
-          if (session.user.email) {
-            const member = await fetchMemberRow(supabase, session.user.email);
-
-            if (member) {
-              authUser.id = member.member_id;
-              authUser.memberId = member.member_id;
-              authUser.role = member.role as UserRole;
-              authUser.approvalStatus = member.approval_status;
-            }
-          }
-
-          setUser(authUser);
-        } else {
-          setUser(null);
-        }
-      },
-    );
+  useEffect(() => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "TOKEN_REFRESHED") return;
+      if (event === "SIGNED_IN" && loginInFlightRef.current) return;
+      void reconcile(session);
+    });
 
     return () => subscription.unsubscribe();
-  }, [supabase]);
+  }, [supabase, reconcile]);
 
   const login = useCallback(async (credentials: LoginCredentials) => {
     setIsLoading(true);
