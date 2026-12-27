@@ -1,8 +1,9 @@
 "use client";
 
-import React, { createContext, useContext, useState, useCallback, useEffect } from "react";
+import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/client";
+import type { Session } from "@supabase/supabase-js";
 import type { ApprovalStatus } from "@/types/database";
 
 export type UserRole = "user" | "admin";
@@ -30,7 +31,6 @@ export interface AuthState {
 export interface LoginCredentials {
   email: string;
   password: string;
-  rememberMe?: boolean;
 }
 
 export interface SignupCredentials {
@@ -53,20 +53,8 @@ export interface AuthContextValue extends AuthState {
   clearError: () => void;
 }
 
-const AuthContext = createContext<AuthContextValue>({
-  user: null,
-  isAuthenticated: false,
-  isLoading: false,
-  error: null,
-  login: async () => ({ success: false }),
-  signup: async () => ({ success: false }),
-  logout: async () => {},
-  forgotPassword: async () => ({ success: false }),
-  resetPassword: async () => ({ success: false }),
-  verifyEmail: async () => ({ success: false }),
-  resendVerification: async () => ({ success: false }),
-  clearError: () => {},
-});
+const AuthContext = createContext<AuthContextValue | null>(null);
+
 
 /** Get initials from a name: "Alice Chen" → "AC" */
 function getInitials(name: string): string {
@@ -95,22 +83,25 @@ async function fetchMemberRow(
   supabase: ReturnType<typeof createClient>,
   email: string,
 ): Promise<MemberRow | null> {
+  const normalized = email.trim();
   const read = () =>
     supabase
       .from("members")
       .select("member_id, role, approval_status")
-      .eq("email", email)
+      .ilike("email", normalized)
       .limit(1)
       .maybeSingle();
 
-  let { data } = await read();
+  const first = await read();
+  if (first.error) throw new Error(first.error.message);
+  if (first.data) return first.data as MemberRow;
 
-  if (!data) {
-    const { error } = await supabase.rpc("ensure_member_row");
-    if (!error) ({ data } = await read());
-  }
+  const ensured = await supabase.rpc("ensure_member_row");
+  if (ensured.error) throw new Error(ensured.error.message);
 
-  return (data as MemberRow | null) ?? null;
+  const second = await read();
+  if (second.error) throw new Error(second.error.message);
+  return (second.data as MemberRow | null) ?? null;
 }
 
 /** Build an AuthUser from Supabase user metadata */
@@ -143,121 +134,135 @@ function buildAuthUser(supabaseUser: {
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const router = useRouter();
-  const supabase = createClient();
+  const [supabase] = useState(() => createClient());
+  const seqRef = useRef(0);
+  const loginInFlightRef = useRef(false);
 
   const clearError = useCallback(() => setError(null), []);
 
-  // On mount, check for existing session
-  useEffect(() => {
-    async function getSession() {
-      const { data: { session } } = await supabase.auth.getSession();
+  const reconcile = useCallback(
+    async (session: Session | null) => {
+      const seq = ++seqRef.current;
 
-      if (session?.user) {
+      try {
+        if (!session?.user) {
+          if (seq === seqRef.current) setUser(null);
+          return;
+        }
+
         const authUser = buildAuthUser(session.user);
-
         if (session.user.email) {
           const member = await fetchMemberRow(supabase, session.user.email);
-
+          if (seq !== seqRef.current) return;
           if (member) {
-            authUser.id = member.member_id;
             authUser.memberId = member.member_id;
             authUser.role = member.role as UserRole;
             authUser.approvalStatus = member.approval_status;
           }
         }
 
-        setUser(authUser);
+        if (seq === seqRef.current) setUser(authUser);
+      } catch {
+        if (seq === seqRef.current) setUser(null);
       }
-      setIsLoading(false);
-    }
-    getSession();
+    },
+    [supabase],
+  );
 
-    // Listen for auth state changes (login/logout/token refresh)
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (_event, session) => {
-        if (session?.user) {
-          const authUser = buildAuthUser(session.user);
-
-          if (session.user.email) {
-            const member = await fetchMemberRow(supabase, session.user.email);
-
-            if (member) {
-              authUser.id = member.member_id;
-              authUser.memberId = member.member_id;
-              authUser.role = member.role as UserRole;
-              authUser.approvalStatus = member.approval_status;
-            }
-          }
-
-          setUser(authUser);
-        } else {
-          setUser(null);
-        }
-      },
-    );
-
-    return () => subscription.unsubscribe();
-  }, [supabase]);
-
-  const login = useCallback(async (credentials: LoginCredentials) => {
-    setIsLoading(true);
-    setError(null);
-
-    const { data, error: authError } = await supabase.auth.signInWithPassword({
-      email: credentials.email,
-      password: credentials.password,
+  useEffect(() => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "TOKEN_REFRESHED") return;
+      if (
+        loginInFlightRef.current &&
+        (event === "SIGNED_IN" || event === "SIGNED_OUT")
+      ) {
+        return;
+      }
+      void reconcile(session);
     });
 
-    setIsLoading(false);
+    return () => subscription.unsubscribe();
+  }, [supabase, reconcile]);
 
-    if (authError) {
-      const msg = authError.message.includes("Invalid login credentials")
-        ? "Invalid email or password."
-        : authError.message;
-      setError(msg);
-      return { success: false, error: msg };
-    }
+  const login = useCallback(
+    async (credentials: LoginCredentials) => {
+      const seq = ++seqRef.current;
+      loginInFlightRef.current = true;
+      setIsLoading(true);
+      setError(null);
 
-    if (data.user) {
-      const authUser = buildAuthUser(data.user);
+      try {
+        const { data, error: authError } = await supabase.auth.signInWithPassword({
+          email: credentials.email.trim(),
+          password: credentials.password,
+        });
 
-      if (data.user.email) {
+        if (authError) {
+          const msg =
+            authError.code === "invalid_credentials"
+              ? "Invalid email or password."
+              : authError.message || "Could not sign in. Please try again.";
+          if (seq === seqRef.current) setError(msg);
+          return { success: false, error: msg };
+        }
+
+        if (!data.user?.email) {
+          const msg = "Login failed. Please try again.";
+          if (seq === seqRef.current) setError(msg);
+          return { success: false, error: msg };
+        }
+
+        const authUser = buildAuthUser(data.user);
         const member = await fetchMemberRow(supabase, data.user.email);
+        if (seq !== seqRef.current) return { success: false, error: "Login cancelled." };
 
         if (member) {
-          authUser.id = member.member_id;
           authUser.memberId = member.member_id;
           authUser.role = member.role as UserRole;
           authUser.approvalStatus = member.approval_status;
         }
-      }
 
-      // The credentials were valid, but the sign-up approval gate is a
-      // separate decision. End the session again so no protected route
-      // is reachable, and say where the request stands.
-      if (authUser.approvalStatus !== "approved") {
-        await supabase.auth.signOut();
+        if (authUser.approvalStatus !== "approved") {
+          await supabase.auth.signOut();
+          const msg =
+            authUser.approvalStatus === "rejected"
+              ? "Your request to join was declined. Please contact the library for details."
+              : authUser.approvalStatus === "waiting"
+                ? "Your account is awaiting approval. You'll get access once an admin reviews your request."
+                : "Your account isn't set up yet. Please contact the library for help.";
 
+          if (seq === seqRef.current) {
+            setUser(null);
+            setError(msg);
+          }
+          return { success: false, error: msg };
+        }
+
+        if (seq === seqRef.current) setUser(authUser);
+        return { success: true, authUser };
+      } catch (e) {
         const msg =
-          authUser.approvalStatus === "rejected"
-            ? "Your request to join was declined. Please contact the library for details."
-            : authUser.approvalStatus === "waiting"
-              ? "Your account is awaiting approval. You'll get access once an admin reviews your request."
-              : "Your account isn't set up yet. Please contact the library for help.";
-
-        setError(msg);
+          e instanceof Error && e.message
+            ? e.message
+            : "Could not sign in. Please try again.";
+        if (seq === seqRef.current) {
+          setUser(null);
+          setError(msg);
+        }
         return { success: false, error: msg };
+      } finally {
+        if (seq === seqRef.current) setIsLoading(false);
+        loginInFlightRef.current = false;
       }
-      setUser(authUser);
-      return { success: true, authUser };
-    }
-
-    return { success: false, error: "Login failed." };
-  }, [supabase]);
+    },
+    [supabase],
+  );
 
   const signup = useCallback(async (credentials: SignupCredentials) => {
     setIsLoading(true);
@@ -288,12 +293,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { success: true };
   }, [supabase]);
 
-  const logout = useCallback(async () => {
+    const logout = useCallback(async () => {
+    const seq = ++seqRef.current;
     setIsLoading(true);
-    await supabase.auth.signOut();
-    setUser(null);
-    setIsLoading(false);
-    router.push("/");
+    try {
+      await supabase.auth.signOut();
+    } finally {
+      if (seq === seqRef.current) {
+        setUser(null);
+        setIsLoading(false);
+      }
+      router.push("/");
+    }
   }, [supabase, router]);
 
   const forgotPassword = useCallback(async (email: string) => {
@@ -333,6 +344,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [supabase]);
 
   const verifyEmail = useCallback(async (_token: string) => {
+    void _token;
     setIsLoading(true);
     setIsLoading(false);
     // Supabase handles email verification automatically via the confirmation link.
@@ -363,7 +375,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     <AuthContext.Provider
       value={{
         user,
-        isAuthenticated: !!user,
+        isAuthenticated: !!user && user.approvalStatus === "approved",
         isLoading,
         error,
         login,
@@ -382,5 +394,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 }
 
 export function useAuth() {
-  return useContext(AuthContext);
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error("useAuth must be used within AuthProvider");
+  }
+  return context;
 }

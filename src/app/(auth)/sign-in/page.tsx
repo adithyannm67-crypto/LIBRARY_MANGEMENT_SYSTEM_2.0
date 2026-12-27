@@ -1,7 +1,7 @@
 "use client";
 
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { FcGoogle } from "react-icons/fc";
@@ -16,27 +16,12 @@ import styles from "../AuthForm.module.css";
 export default function LoginPage() {
 
   const router = useRouter();
-  const { login, isLoading, error, clearError, user } = useAuth();
+  const { login, isLoading, error, clearError } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [loggedIn, setLoggedIn] = useState(false);
-
-  // Navigate after a successful login. The navigation runs in an effect (after
-  // the async login action has fully settled) rather than inside the async
-  // event handler — this avoids React 19.2's "cleaning up async info that was
-  // not on the parent Suspense boundary" internal error.
-  //
-  // Only redirect after this form's login succeeded. Redirecting when a
-  // session already exists would bounce anyone who opens /sign-in straight
-  // to the dashboard, which looks like an automatic login.
-  useEffect(() => {
-    if (loggedIn) {
-      router.push(`${user?.role ?? "user"}/dashboard`);
-    }
-  }, [loggedIn, user, router]);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -50,17 +35,14 @@ export default function LoginPage() {
     setFieldErrors({});
 
     const res = await login({ email, password });
-    if (res.success) {
-      setLoggedIn(true);
+    if (res.success && res.authUser) {
+      router.replace(`/${res.authUser.role}/dashboard`);
     }
   }
 
   const backToHome = () => {
     router.push("/");
   };
-  if (error) {
-    throw new Error(error);
-  }
 
   return (
     <div className="flex overflow-y-auto flex-col gap-3">
@@ -123,7 +105,13 @@ export default function LoginPage() {
           }
         />
 
-
+          {error && (
+        <p
+          className="text-sm text-destructive mt-1"
+        >
+          {error}
+        </p>
+      )}
 
         <Button
           type="submit"
@@ -141,7 +129,7 @@ export default function LoginPage() {
 
 
       <div className={styles.footer}>
-        Don't have an account?{" "}
+        Don&apos;t have an account?{" "}
         <button
           type="button"
           className={styles.footerLink}
@@ -200,19 +188,7 @@ const DemoHint = ({
 
 /* FEATURES FOR FUTURE  */
 
-const RememberMeFeature = () => {
 
-  const [rememberMe, setRememberMe] = useState(false);
-  <label className={styles.checkRow}>
-    <input
-      type="checkbox"
-      checked={rememberMe}
-      onChange={(e) => setRememberMe(e.target.checked)}
-      style={{ accentColor: "var(--accent)", width: 14, height: 14 }}
-    />
-    Remember me for 30 days
-  </label>
-}
 
 const ForgotPasswordFeature = () => {
 const router = useRouter();

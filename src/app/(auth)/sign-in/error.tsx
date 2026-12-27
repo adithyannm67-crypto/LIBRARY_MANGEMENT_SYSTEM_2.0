@@ -1,6 +1,23 @@
-'use client';
+"use client";
 
-export default function LoginError({ error, reset }: { error: Error; reset: () => void }) {
-  // TODO: Login error UI
-  return null;
+import Button from "@/components/ui/Button";
+
+export default function LoginError({
+  error,
+  reset,
+}: {
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
+  return (
+    <div className="flex flex-col gap-3">
+      <h1 className="text-xl font-semibold tracking-tight">Could not sign in</h1>
+      <p className="text-sm text-muted-foreground">
+        {error.message || "Something went wrong. Please try again."}
+      </p>
+      <Button type="button" variant="primary" onClick={reset}>
+        Try again
+      </Button>
+    </div>
+  );
 }
