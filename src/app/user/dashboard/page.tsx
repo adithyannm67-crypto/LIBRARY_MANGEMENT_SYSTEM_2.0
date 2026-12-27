@@ -141,8 +141,8 @@ export default async function DashboardPage() {
       </div>
 
       <div className={styles.twoCol}>
-        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-          <Card>
+        <div className="flex flex-col gap-8">
+          <Card className="mb-6">
             <Card.Header>
               <Card.Title>Currently reading</Card.Title>
               <Link
@@ -179,7 +179,7 @@ export default async function DashboardPage() {
           />
         </div>
 
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-6">
           <div className={styles.miniCard}>
             <div className="text-sm font-medium mb-2">Borrow limit</div>
             <div className="h-2 rounded-full border border-[var(--border)] overflow-hidden mb-2">
