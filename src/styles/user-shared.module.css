@@ -448,3 +448,13 @@
 
 /* ── Dashboard page ─────────────────────── */
 .statsRow { margin-bottom: 20px; }
+
+/* ── Dashboard card vertical spacing ──────── */
+.dashboardGap8  { gap: 2rem; }
+.dashboardGap6  { gap: 1.5rem; }
+.dashboardMb6   { margin-bottom: 1.5rem; }
+/* ── Responsive ───────────────────────────── */
+@media (max-width: 768px) {
+  .dashboardGap8  { gap: 1.5rem; }
+  .dashboardGap6  { gap: 1rem; }
+}
