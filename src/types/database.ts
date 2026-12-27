@@ -154,10 +154,13 @@ export interface BorrowRecord {
  */
 export interface Loan {
   id: string;
+  bookId?: string;
   bookTitle: string;
   bookAuthor: string;
   borrowedAt: string;
   dueAt: string;
   returnedAt: string | null;
   status: 'active' | 'overdue' | 'returned';
+  renewCount?: number;
+  maxRenews?: number;
 }

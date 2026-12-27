@@ -8,10 +8,12 @@ import { useAuth } from "@/context/AuthContext";
 export default function UserDashboardHeader() {
   const router = useRouter();
   const { user } = useAuth();
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
   return (
     <div className={styles.pageHeader}>
       <div>
-        <h1 className={styles.pageTitle}>Good morning, {user?.name} 👋</h1>
+        <h1 className={styles.pageTitle}>{greeting}, {user?.name ?? "there"}</h1>
         <p className={styles.pageSub}>
           {new Date().toLocaleDateString("en-US", {
             weekday: "long",
@@ -23,7 +25,7 @@ export default function UserDashboardHeader() {
       <Button
         variant="primary"
         size="sm"
-        onClick={() => router.push("/browse")}
+        onClick={() => router.push("/user/browse")}
       >
         Browse catalog
       </Button>

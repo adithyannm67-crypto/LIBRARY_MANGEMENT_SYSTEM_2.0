@@ -27,25 +27,36 @@ interface BorrowCardProps {
 }
 
 export default function BorrowCard({ loan, onReturn, onRenew, compact }: BorrowCardProps) {
-  const book = getBook(getBookId(loan));
-  if (!book) return null;
+  const bookId = getBookId(loan);
+  const book = bookId ? getBook(bookId) : undefined;
+  const loanAny = loan as unknown as { bookTitle?: string; bookAuthor?: string; books?: { title?: string; author?: string } };
+  const title = book?.title ?? loanAny.bookTitle ?? loanAny.books?.title ?? "Untitled";
+  const author = book?.author ?? loanAny.bookAuthor ?? loanAny.books?.author ?? "";
+  const coverColor = (book as { coverColor?: string } | undefined)?.coverColor ?? "#4F46E5";
+  const coverAccent = (book as { coverAccent?: string } | undefined)?.coverAccent ?? "#818cf8";
+  const href = bookId ? `/user/books/${bookId}` : undefined;
 
   const isOverdue = getBorrowStatus(loan) === 'overdue';
   const days = daysUntil(loan.dueAt);
-  const canRenew = loan.renewCount < loan.maxRenews;
-
-  
+  const renewCount = (loan as { renewCount?: number }).renewCount ?? 0;
+  const maxRenews = (loan as { maxRenews?: number }).maxRenews ?? 2;
+  const canRenew = renewCount < maxRenews;
+  const loanId = (loan as { id?: string }).id ?? (loan as { borrowrecord_id?: string }).borrowrecord_id ?? "";
 
   return (
     <div className={`${styles.card} ${isOverdue ? styles.overdue : ''} ${compact ? styles.compact : ''}`}>
-      <div className={styles.cover} style={{ background: `linear-gradient(160deg, ${book.coverColor}, ${book.coverAccent})` }}>
+      <div className={styles.cover} style={{ background: `linear-gradient(160deg, ${coverColor}, ${coverAccent})` }}>
         <div className={styles.coverSpine} />
       </div>
       <div className={styles.info}>
         <div className={styles.header}>
           <div>
-            <Link href={`/user/books/${book.id}`} style={{textDecoration: "none"}} className={styles.title} >{book.title}</Link>
-            <div className={styles.author}>by {book.author}</div>
+            {href ? (
+              <Link href={href} style={{textDecoration: "none"}} className={styles.title} >{title}</Link>
+            ) : (
+              <div className={styles.title}>{title}</div>
+            )}
+            <div className={styles.author}>{author ? `by ${author}` : ""}</div>
           </div>
           <Badge variant={isOverdue ? 'destructive' : days <= 3 ? 'warning' : 'success'}>
             {isOverdue ? 'Overdue' : `Due ${fmtDateShort(loan.dueAt)}`}
@@ -58,13 +69,13 @@ export default function BorrowCard({ loan, onReturn, onRenew, compact }: BorrowC
             <span className={styles.dueMeta}><Clock size={12}/> {days} days remaining</span>
           )}
           <span className={styles.metaItem}>Borrowed {fmtDateShort(loan.borrowedAt)}</span>
-          {loan.renewCount > 0 && <span className={styles.metaItem}>Renewed {loan.renewCount}×</span>}
+          {renewCount > 0 && <span className={styles.metaItem}>Renewed {renewCount}x</span>}
         </div>
         {!compact && (
           <div className={styles.actions}>
-            {onReturn && <Button variant="outline" size="sm" onClick={() => onReturn(loan.id)}>Return</Button>}
+            {onReturn && <Button variant="outline" size="sm" onClick={() => onReturn(loanId)}>Return</Button>}
             {onRenew && canRenew && (
-              <Button variant="ghost" size="sm" leadingIcon={<RotateCcw size={13}/>} onClick={() => onRenew(loan.id)}>
+              <Button variant="ghost" size="sm" leadingIcon={<RotateCcw size={13}/>} onClick={() => onRenew(loanId)}>
                 Renew
               </Button>
             )}
