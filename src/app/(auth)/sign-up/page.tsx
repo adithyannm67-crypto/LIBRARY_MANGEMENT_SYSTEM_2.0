@@ -21,6 +21,7 @@ export default function SignupPage() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const strength = password ? getPasswordStrength(password) : null;
@@ -113,13 +114,19 @@ export default function SignupPage() {
         </div>
         <Input
           label="Confirm password"
-          type="password"
+          type={showConfirmPassword ? "text" : "password"}
           placeholder="••••••••"
           value={confirmPassword}
           onChange={(e) => setConfirmPassword(e.target.value)}
           error={fieldErrors.confirmPassword}
           autoComplete="new-password"
           required
+          trailingIcon={
+            <EyeOnOffTrailingIcon
+              showPassword={showConfirmPassword}
+              setShowPassword={setShowConfirmPassword}
+            />
+          }
         />
         {error && (
           <p className="text-sm text-destructive mt-1" role="alert">
