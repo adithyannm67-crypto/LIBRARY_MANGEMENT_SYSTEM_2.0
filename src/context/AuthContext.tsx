@@ -194,68 +194,91 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "TOKEN_REFRESHED") return;
-      if (event === "SIGNED_IN" && loginInFlightRef.current) return;
+      if (
+        loginInFlightRef.current &&
+        (event === "SIGNED_IN" || event === "SIGNED_OUT")
+      ) {
+        return;
+      }
       void reconcile(session);
     });
 
     return () => subscription.unsubscribe();
   }, [supabase, reconcile]);
 
-  const login = useCallback(async (credentials: LoginCredentials) => {
-    setIsLoading(true);
-    setError(null);
+  const login = useCallback(
+    async (credentials: LoginCredentials) => {
+      const seq = ++seqRef.current;
+      loginInFlightRef.current = true;
+      setIsLoading(true);
+      setError(null);
 
-    const { data, error: authError } = await supabase.auth.signInWithPassword({
-      email: credentials.email,
-      password: credentials.password,
-    });
+      try {
+        const { data, error: authError } = await supabase.auth.signInWithPassword({
+          email: credentials.email.trim(),
+          password: credentials.password,
+        });
 
-    setIsLoading(false);
+        if (authError) {
+          const msg =
+            authError.code === "invalid_credentials"
+              ? "Invalid email or password."
+              : authError.message || "Could not sign in. Please try again.";
+          if (seq === seqRef.current) setError(msg);
+          return { success: false, error: msg };
+        }
 
-    if (authError) {
-      const msg = authError.message.includes("Invalid login credentials")
-        ? "Invalid email or password."
-        : authError.message;
-      setError(msg);
-      return { success: false, error: msg };
-    }
+        if (!data.user?.email) {
+          const msg = "Login failed. Please try again.";
+          if (seq === seqRef.current) setError(msg);
+          return { success: false, error: msg };
+        }
 
-    if (data.user) {
-      const authUser = buildAuthUser(data.user);
-
-      if (data.user.email) {
+        const authUser = buildAuthUser(data.user);
         const member = await fetchMemberRow(supabase, data.user.email);
+        if (seq !== seqRef.current) return { success: false, error: "Login cancelled." };
 
         if (member) {
-          authUser.id = member.member_id;
           authUser.memberId = member.member_id;
           authUser.role = member.role as UserRole;
           authUser.approvalStatus = member.approval_status;
         }
-      }
 
-      // The credentials were valid, but the sign-up approval gate is a
-      // separate decision. End the session again so no protected route
-      // is reachable, and say where the request stands.
-      if (authUser.approvalStatus !== "approved") {
-        await supabase.auth.signOut();
+        if (authUser.approvalStatus !== "approved") {
+          await supabase.auth.signOut();
+          const msg =
+            authUser.approvalStatus === "rejected"
+              ? "Your request to join was declined. Please contact the library for details."
+              : authUser.approvalStatus === "waiting"
+                ? "Your account is awaiting approval. You'll get access once an admin reviews your request."
+                : "Your account isn't set up yet. Please contact the library for help.";
 
+          if (seq === seqRef.current) {
+            setUser(null);
+            setError(msg);
+          }
+          return { success: false, error: msg };
+        }
+
+        if (seq === seqRef.current) setUser(authUser);
+        return { success: true, authUser };
+      } catch (e) {
         const msg =
-          authUser.approvalStatus === "rejected"
-            ? "Your request to join was declined. Please contact the library for details."
-            : authUser.approvalStatus === "waiting"
-              ? "Your account is awaiting approval. You'll get access once an admin reviews your request."
-              : "Your account isn't set up yet. Please contact the library for help.";
-
-        setError(msg);
+          e instanceof Error && e.message
+            ? e.message
+            : "Could not sign in. Please try again.";
+        if (seq === seqRef.current) {
+          setUser(null);
+          setError(msg);
+        }
         return { success: false, error: msg };
+      } finally {
+        if (seq === seqRef.current) setIsLoading(false);
+        loginInFlightRef.current = false;
       }
-      setUser(authUser);
-      return { success: true, authUser };
-    }
-
-    return { success: false, error: "Login failed." };
-  }, [supabase]);
+    },
+    [supabase],
+  );
 
   const signup = useCallback(async (credentials: SignupCredentials) => {
     setIsLoading(true);

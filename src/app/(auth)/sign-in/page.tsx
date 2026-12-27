@@ -1,7 +1,7 @@
 "use client";
 
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { FcGoogle } from "react-icons/fc";
@@ -16,20 +16,12 @@ import styles from "../AuthForm.module.css";
 export default function LoginPage() {
 
   const router = useRouter();
-  const { login, isLoading, error, clearError, user } = useAuth();
+  const { login, isLoading, error, clearError } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [loggedIn, setLoggedIn] = useState(false);
-
-  // Redirect after this form's own login succeeds (not merely because a session exists).
-  useEffect(() => {
-    if (loggedIn && user) {
-      router.replace(`/${user.role}/dashboard`);
-    }
-  }, [loggedIn, user, router]);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -43,8 +35,8 @@ export default function LoginPage() {
     setFieldErrors({});
 
     const res = await login({ email, password });
-    if (res.success) {
-      setLoggedIn(true);
+    if (res.success && res.authUser) {
+      router.replace(`/${res.authUser.role}/dashboard`);
     }
   }
 
