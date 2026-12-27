@@ -347,6 +347,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [supabase]);
 
   const verifyEmail = useCallback(async (_token: string) => {
+    void _token;
     setIsLoading(true);
     setIsLoading(false);
     // Supabase handles email verification automatically via the confirmation link.
