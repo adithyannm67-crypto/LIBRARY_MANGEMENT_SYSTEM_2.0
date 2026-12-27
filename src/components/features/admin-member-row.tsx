@@ -15,6 +15,11 @@ const STATUS_CLS: Record<string, string> = {
   suspended: "badgeDanger",
   expired: "badgeNeutral",
 };
+const APPROVAL_CLS: Record<string, string> = {
+  approved: "badgeActive",
+  rejected: "badgeDanger",
+  waiting: "badgeWarning",
+};
 const TIER_CLS: Record<string, string> = {
   Standard: "badgeNeutral",
   Premium: "badgeAccent",
@@ -103,6 +108,13 @@ export default function MemberRow({ m }: { m: Member }) {
         ) : (
           <span style={{ color: "var(--muted-foreground)" }}>—</span>
         )}
+      </td>
+      <td>
+        <span
+          className={`${styles.badge} ${styles[APPROVAL_CLS[m.approval_status] ?? "badgeNeutral"]}`}
+        >
+          {m.approval_status}
+        </span>
       </td>
       <td>
         <span

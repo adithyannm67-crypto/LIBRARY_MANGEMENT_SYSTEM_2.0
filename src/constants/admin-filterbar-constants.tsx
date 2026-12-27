@@ -106,6 +106,11 @@ export const FILTER_BARS = ({
         },
         {
           type: "select",
+          param: "approval",
+          options: ["All", "approved", "rejected"],
+        },
+        {
+          type: "select",
           param: "tier",
           options: ["All", "Standard", "Premium", "Staff"],
         },

@@ -13,6 +13,7 @@ interface Props {
     q?: string;
     tier?: string;
     filter?: string;
+    approval?: string;
   }>;
 }
 
@@ -44,9 +45,11 @@ export default async function Page({ searchParams }: Props) {
   );
   
   const params = await searchParams;
-  const { q, tier, filter } = params;
+  const { q, tier, filter, approval } = params;
   const query = q ?? "";
-  const status = filter;
+  const status = filter ?? "All";
+  const approvalFilter = approval ?? "All";
+  const tierFilter = tier ?? "All";
 
   const filtered = MEMBERS_SETTLED.filter((m) => {
     const q = query.toLowerCase();
@@ -57,7 +60,9 @@ export default async function Page({ searchParams }: Props) {
     )
       return false;
     if (status !== "All" && m.status !== status) return false;
-    if (tier !== "All" && m.tier !== tier) return false;
+    if (approvalFilter !== "All" && m.approval_status !== approvalFilter)
+      return false;
+    if (tierFilter !== "All" && m.tier !== tierFilter) return false;
     return true;
   });
 
@@ -75,13 +80,13 @@ export default async function Page({ searchParams }: Props) {
       tone: "statValueDanger",
     },
     {
-      l: "Expired",
-      v: MEMBERS_SETTLED.filter((m) => m.status === "expired").length,
-      tone: "statValueMuted",
+      l: "Rejected",
+      v: MEMBERS_SETTLED.filter((m) => m.approval_status === "rejected").length,
+      tone: "statValueDanger",
     },
     {
       l: "Premium",
-      v: MEMBERS.filter((m) => m.tier === "Premium").length,
+      v: MEMBERS_SETTLED.filter((m) => m.tier === "Premium").length,
       tone: "statValueAccent",
     },
   ];
@@ -129,6 +134,7 @@ export default async function Page({ searchParams }: Props) {
                   "Active",
                   "Overdue",
                   "Fines",
+                  "Approval",
                   "Status",
                   "",
                 ].map((h) => (
