@@ -36,8 +36,6 @@ export default async function BorrowHistoryPage({searchParams}:Props) {
     const borrowHistory: BorrowWithBook[] = data ?? [];
   const LOAN_HISTORY = borrowHistory
 
-console.log(data?.map(b=>b.id))
-
   const params = await searchParams;
   const { q } = params;
   const query = q ?? "";

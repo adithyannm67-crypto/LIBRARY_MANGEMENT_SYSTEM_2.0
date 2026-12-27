@@ -1,36 +1,19 @@
-
 import { NextRequest, NextResponse } from 'next/server';
 
-type RouteContext = {
-  params: Promise<{ id: string }>;
-};
-
-export async function GET(
-  request: NextRequest,
-  { params }: RouteContext
-): Promise<NextResponse> {
-  const { id } = await params;
-
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }): Promise<NextResponse> {
+  await params;
   // TODO: get loan by id
-  return NextResponse.json({ message: 'Get loan by id', id });
+  return NextResponse.json({ error: 'Not implemented' }, { status: 501 });
 }
 
-export async function PUT(
-  request: NextRequest,
-  { params }: RouteContext
-): Promise<NextResponse> {
-  const { id } = await params;
-
+export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }): Promise<NextResponse> {
+  await params;
   // TODO: update loan (return, extend)
-  return NextResponse.json({ message: 'Update loan', id });
+  return NextResponse.json({ error: 'Not implemented' }, { status: 501 });
 }
 
-export async function DELETE(
-  request: NextRequest,
-  { params }: RouteContext
-): Promise<NextResponse> {
-  const { id } = await params;
-
-  // TODO: cancel loan (admin)
-  return NextResponse.json({ message: 'Cancel loan', id });
+export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }): Promise<NextResponse> {
+  await params;
+  // TODO: cancel loan (admin) — must verify admin role before implementing
+  return NextResponse.json({ error: 'Not implemented' }, { status: 501 });
 }

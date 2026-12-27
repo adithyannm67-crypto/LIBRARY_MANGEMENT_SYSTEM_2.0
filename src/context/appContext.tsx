@@ -26,7 +26,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   if (!user) {
     throw new Error("useAuth must be used within AuthProvider");
   }
-  console.log("user in appProvider", user);
   const [collapsed, setCollapsed] = useState<boolean>(false);
   const pathname = usePathname();
   const [activePath, setActivePath] = useState<AdminRoute | UserRoute>(

@@ -1,4 +1,5 @@
 import type { Book } from "@/types/database";
+import { coverGradient } from "@/lib/utils";
 import RowActions from "./admin-book-row-actions";
 
 interface Props {
@@ -10,10 +11,15 @@ export default function BookRow({ b, params }: Props) {
   return (
     <tr>
       <td>
-        <div className="flex items-center gap-2.5">
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <div
-            className="h-10 w-[30px] shrink-0 rounded shadow-[inset_-2px_0_4px_rgba(0,0,0,0.15)]"
-            style={{ background: b.coverColor }}
+            className="shrink-0 rounded"
+            style={{
+              width: 30,
+              height: 40,
+              background: coverGradient(b.title),
+              boxShadow: "inset -2px 0 4px rgba(0,0,0,0.15)",
+            }}
           />
           <div>
             <div className="max-w-[150px] truncate font-semibold">

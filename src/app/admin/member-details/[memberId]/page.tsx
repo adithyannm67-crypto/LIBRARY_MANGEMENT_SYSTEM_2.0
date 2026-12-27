@@ -1,19 +1,16 @@
-import Link from "next/link";
-import {
-  AlertTriangle,
-  ChevronLeft,
-  BookOpen,
-  AlertCircle,
-} from "lucide-react";
-import { AdminRoute } from "@/constants/admin-sidebar-constants";
-import { getMember, ALL_LOANS, fmtDate, timeAgo } from "@/mock/adminData";
-import Button from "@/components/ui/Button";
-import styles from "@/styles/admin-shared.module.css";
+import { ChevronLeft, BookOpen, AlertCircle } from "lucide-react";
 
-interface Props {
-  memberId: string;
-  onNavigate: (route: AdminRoute, id?: string) => void;
-}
+import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+
+import { getMemberDetails } from "@/utils/memberQueries";
+
+import PageActions from "@/components/features/admin-memberdetails-pageactions";
+import { fmtDate, timeAgo } from "@/lib/format";
+import { hashHue } from "@/lib/utils";
+import Button from "@/components/ui/Button";
+import MemberEditModal from "@/components/features/admin-member-edit-modal";
+import styles from "@/styles/admin-shared.module.css";
 
 const STATUS_CLS: Record<string, string> = {
   active: "badgeActive",
@@ -25,100 +22,109 @@ const TIER_CLS: Record<string, string> = {
   Premium: "badgeAccent",
   Staff: "badgeWarning",
 };
+const LOAN_STATUS_CLS: Record<string, string> = {
+  active: "badgeNeutral",
+  overdue: "badgeDanger",
+  returned: "badgeNeutral",
+};
+
 
 interface Props {
   params: Promise<{ memberId: string }>;
+  searchParams: Promise<{ editing?: string }>;
 }
 
-export default async function AdminMemberDetailsPage({ params }: Props) {
+/**
+ * Title from the member's name rather than the raw id.
+ *
+ * `getMemberDetails` is wrapped in React `cache`, so this reuses the same
+ * result the page render awaits -- the metadata pass does not add a query.
+ */
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { memberId } = await params;
-  const member = getMember(memberId);
-  if (!member)
-    return (
-      <div className={styles.page}>
-        <div className={styles.errorState}>
-          <AlertTriangle size={28} />
-          Member not found
-        </div>
-      </div>
-    );
+  const { member } = await getMemberDetails(memberId);
 
-  const loans = ALL_LOANS.filter((l) => l.memberId === memberId);
-  const active = loans.filter((l) => l.status !== "returned");
-  const history = loans.filter((l) => l.status === "returned");
+  if (!member) return { title: "Member not found" };
 
-  return (
+  return {
+    title: `${member.name} · ${member.email}`,
+    description: `Member profile and borrow history for ${member.name}.`,
+    // Admin-only surface: keep member PII out of search results.
+    robots: { index: false, follow: false },
+  };
+}
+
+export default async function AdminMemberDetailsPage({ params, searchParams }: Props) {
+  const { memberId } = await params;
+
+  const search = await searchParams;
+  const { editing } = search;
+
+  // One helper: member, active loans and capped history, all resolved
+  // concurrently against a single Supabase client.
+  const { member, activeLoans, history, historyTotal } =
+    await getMemberDetails(memberId);
+
+  // A deleted member or a bad id should produce a real 404, which also emits
+  // the noindex tag. This used to render a 200 with an inline "Member not
+  // found" block, which crawlers and caches treat as a valid page.
+  if (!member) notFound();
+
+  const stats = [
+    { l: "Borrows", v: member.borrowCount, danger: false },
+    { l: "Active", v: member.activeLoans, danger: false },
+    { l: "Overdue", v: member.overdueCount, danger: true },
+  ];
+
+  const accountDetails = [
+    ["Role", member.role],
+    ["Tier", member.tier],
+    ["Institution", member.institution ?? "—"],
+    ["Member Since", fmtDate(member.memberSince)],
+    ["Last Active", timeAgo(member.lastActivity)],
+    [
+      "Outstanding Fines",
+      member.fines > 0 ? `$${member.fines.toFixed(2)}` : "None",
+    ],
+  ];
+
+  return <>
     <div className={styles.page}>
       <div className={styles.pageHeader}>
-        <Link href="/admin/members" className={styles.backBtn}>
-          <ChevronLeft size={15} /> Members
-        </Link>
-        <div className={styles.pageActions}>
-          {member.status === "active" ? (
-            <Button variant="destructive" size="sm">
-              Suspend
-            </Button>
-          ) : (
-            <Button variant="success" size="sm">
-              Reactivate
-            </Button>
-          )}
-          {member.fines > 0 && (
-            <Button variant="outline" size="sm">
-              Waive Fines
-            </Button>
-          )}
-        </div>
+        <Button
+          isBackButton
+          className={styles.backBtn}
+          leadingIcon={<ChevronLeft size={13} />}
+        >
+          Members
+        </Button>
+        <PageActions
+          memberId={member.member_id}
+          status={member.status}
+          activeLoans={member.activeLoans}
+          params={search}
+        />
       </div>
 
-      {/* Profile card */}
       <div className={styles.section}>
         <div className={styles.sectionBody}>
-          <div
-            style={{
-              display: "flex",
-              gap: 20,
-              flexWrap: "wrap",
-              alignItems: "flex-start",
-            }}
-          >
+          <div className={styles.profileRow}>
             <div
+              className={`${styles.avatar} ${styles.avatarLg}`}
+              // Same hashHue(member_id) the members list row uses, so a member
+              // keeps one avatar colour across both pages. The previous
+              // `charCodeAt(1) * 37` also ran past 360 and collided: m1, m10
+              // and m100 all resolved to the same hue.
               style={{
-                width: 52,
-                height: 52,
-                borderRadius: "50%",
-                background: `hsl(${memberId.charCodeAt(1) * 37}deg 55% 60%)`,
-                color: "#fff",
-                fontWeight: 800,
-                fontSize: 18,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                flexShrink: 0,
+                background: `hsl(${hashHue(member.member_id)}deg 55% 60%)`,
               }}
             >
-              {member.name[0]}
+              {member.avatarInitials || member.name[0] || "?"}
             </div>
-            <div style={{ flex: 1 }}>
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                  flexWrap: "wrap",
-                  marginBottom: 4,
-                }}
-              >
-                <h2
-                  style={{
-                    fontSize: 17,
-                    fontWeight: 800,
-                    margin: 0,
-                    letterSpacing: "-0.02em",
-                  }}
-                >
-                  {member.name}
-                </h2>
+
+            <div className={styles.profileMain}>
+              <div className={styles.nameRow}>
+                <h2 className={styles.nameText}>{member.name}</h2>
                 <span
                   className={`${styles.badge} ${styles[STATUS_CLS[member.status] ?? "badgeNeutral"]}`}
                 >
@@ -130,104 +136,50 @@ export default async function AdminMemberDetailsPage({ params }: Props) {
                   {member.tier}
                 </span>
               </div>
-              <div style={{ fontSize: 13, color: "var(--muted-foreground)" }}>
+              <div className={styles.mutedMd}>
                 {member.email}
                 {member.phone && ` · ${member.phone}`}
               </div>
-              <div
-                style={{
-                  fontSize: 12,
-                  color: "var(--muted-foreground)",
-                  marginTop: 2,
-                }}
-              >
+              <div className={styles.mutedSm}>
                 Member since {fmtDate(member.memberSince)} · Last active{" "}
                 {timeAgo(member.lastActivity)}
               </div>
             </div>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(3,1fr)",
-                gap: 10,
-              }}
-            >
-              {[
-                { l: "Borrows", v: member.borrowCount },
-                { l: "Active", v: member.activeLoans },
-                { l: "Overdue", v: member.overdueCount, danger: true },
-              ].map((s) => (
-                <div
-                  key={s.l}
-                  style={{
-                    textAlign: "center",
-                    padding: "12px",
-                    background: "var(--muted)",
-                    borderRadius: 8,
-                  }}
-                >
+
+            <div className={styles.miniStatGrid}>
+              {stats.map((s) => (
+                <div key={s.l} className={styles.miniStatTile}>
                   <div
-                    style={{
-                      fontSize: 18,
-                      fontWeight: 800,
-                      letterSpacing: "-0.03em",
-                      color:
-                        s.danger && s.v > 0 ? "var(--destructive)" : undefined,
-                    }}
+                    className={`${styles.miniStatNumber} ${s.danger && s.v > 0 ? styles.miniStatNumberDanger : ""
+                      }`}
                   >
                     {s.v}
                   </div>
-                  <div
-                    style={{ fontSize: 11, color: "var(--muted-foreground)" }}
-                  >
-                    {s.l}
-                  </div>
+                  <div className={styles.mutedXs}>{s.l}</div>
                 </div>
               ))}
             </div>
           </div>
+
           {member.fines > 0 && (
-            <div
-              style={{
-                marginTop: 14,
-                padding: "10px 14px",
-                borderRadius: 8,
-                background:
-                  "color-mix(in srgb,var(--destructive) 8%,transparent)",
-                border:
-                  "1px solid color-mix(in srgb,var(--destructive) 20%,transparent)",
-                display: "flex",
-                alignItems: "center",
-                gap: 8,
-                fontSize: 13,
-              }}
-            >
-              <AlertCircle size={14} color="var(--destructive)" />
-              <strong>${member.fines.toFixed(2)}</strong>&nbsp;in outstanding
-              fines
+            <div className={styles.finesBanner}>
+              <AlertCircle size={14} />
+              <span>
+                <strong>${member.fines.toFixed(2)}</strong> in outstanding
+                fines
+              </span>
             </div>
           )}
         </div>
       </div>
 
       <div className={styles.twoCol}>
-        {/* Account info */}
         <div className={styles.section}>
           <div className={styles.sectionHead}>
             <span className={styles.sectionTitle}>Account Details</span>
           </div>
           <div className={styles.sectionBody}>
-            {[
-              ["Role", member.role],
-              ["Tier", member.tier],
-              ["Institution", member.institution ?? "—"],
-              ["Member Since", fmtDate(member.memberSince)],
-              ["Last Active", timeAgo(member.lastActivity)],
-              [
-                "Outstanding Fines",
-                member.fines > 0 ? `$${member.fines.toFixed(2)}` : "None",
-              ],
-            ].map(([l, v]) => (
+            {accountDetails.map(([l, v]) => (
               <div key={l} className={styles.miniStat}>
                 <span className={styles.miniStatLabel}>{l}</span>
                 <span className={styles.miniStatValue}>{v}</span>
@@ -236,28 +188,17 @@ export default async function AdminMemberDetailsPage({ params }: Props) {
           </div>
         </div>
 
-        {/* Active loans */}
         <div className={styles.section}>
           <div className={styles.sectionHead}>
             <span className={styles.sectionTitle}>
-              Active Loans ({active.length})
+              Active Loans ({activeLoans.length})
             </span>
           </div>
           <div className={styles.sectionBody}>
-            {active.length === 0 ? (
-              <p
-                style={{
-                  textAlign: "center",
-                  padding: "20px 0",
-                  fontSize: 13,
-                  color: "var(--muted-foreground)",
-                  margin: 0,
-                }}
-              >
-                No active loans
-              </p>
+            {activeLoans.length === 0 ? (
+              <p className={styles.emptyStateSm}>No active loans</p>
             ) : (
-              active.map((l) => (
+              activeLoans.map((l) => (
                 <div key={l.id} className={styles.histRow}>
                   <BookOpen
                     size={15}
@@ -267,26 +208,14 @@ export default async function AdminMemberDetailsPage({ params }: Props) {
                         : "var(--accent)"
                     }
                   />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div
-                      style={{
-                        fontSize: 13,
-                        fontWeight: 600,
-                        whiteSpace: "nowrap",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                      }}
-                    >
-                      {l.bookTitle}
-                    </div>
-                    <div
-                      style={{ fontSize: 11, color: "var(--muted-foreground)" }}
-                    >
-                      Due {fmtDate(l.dueAt)}
-                    </div>
+                  <div className={styles.profileMain}>
+                    <div className={styles.truncateMd}>{l.bookTitle}</div>
+                    <div className={styles.mutedXs}>Due {fmtDate(l.dueAt)}</div>
                   </div>
                   {l.status === "overdue" && (
-                    <span className={`${styles.badge} ${styles.badgeDanger}`}>
+                    <span
+                      className={`${styles.badge} ${styles[LOAN_STATUS_CLS[l.status] ?? "badgeNeutral"]}`}
+                    >
                       Overdue
                     </span>
                   )}
@@ -297,11 +226,10 @@ export default async function AdminMemberDetailsPage({ params }: Props) {
         </div>
       </div>
 
-      {/* Borrow history */}
       <div className={styles.section}>
         <div className={styles.sectionHead}>
           <span className={styles.sectionTitle}>
-            Borrow History ({history.length})
+            Borrow History ({historyTotal})
           </span>
         </div>
         <div className={styles.tableWrap}>
@@ -316,66 +244,29 @@ export default async function AdminMemberDetailsPage({ params }: Props) {
             <tbody>
               {history.map((l) => (
                 <tr key={l.id}>
-                  <td style={{ fontWeight: 600 }}>{l.bookTitle}</td>
-                  <td style={{ color: "var(--muted-foreground)" }}>
-                    {l.bookAuthor}
-                  </td>
-                  <td style={{ color: "var(--muted-foreground)" }}>
-                    {fmtDate(l.borrowedAt)}
-                  </td>
-                  <td style={{ color: "var(--muted-foreground)" }}>
+                  <td className={styles.cellStrong}>{l.bookTitle}</td>
+                  <td className={styles.cellMuted}>{l.bookAuthor}</td>
+                  <td className={styles.cellMuted}>{fmtDate(l.borrowedAt)}</td>
+                  <td className={styles.cellMuted}>
                     {l.returnedAt ? fmtDate(l.returnedAt) : "—"}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-          {history.length === 0 && (
-            <p
-              style={{
-                textAlign: "center",
-                padding: "24px",
-                fontSize: 13,
-                color: "var(--muted-foreground)",
-                margin: 0,
-              }}
-            >
-              No history yet.
+          {historyTotal === 0 && (
+            <p className={styles.emptyState}>No history yet.</p>
+          )}
+          {historyTotal > history.length && (
+            <p className={styles.emptyState}>
+              Showing the {history.length} most recent of {historyTotal}{" "}
+              returned loans.
             </p>
           )}
         </div>
       </div>
     </div>
-  );
-}
 
-export function AdminMemberDetailsLoading() {
-  return (
-    <div className={styles.page}>
-      <div className={styles.skeleton} />
-    </div>
-  );
-}
-export function AdminMemberDetailsError({ onRetry }: { onRetry: () => void }) {
-  return (
-    <div className={styles.page}>
-      <div className={styles.errorState}>
-        <AlertTriangle size={28} color="var(--destructive)" />
-        <button
-          onClick={onRetry}
-          style={{
-            fontSize: 13,
-            cursor: "pointer",
-            background: "none",
-            border: "1px solid var(--border)",
-            borderRadius: 6,
-            padding: "6px 14px",
-            fontFamily: "inherit",
-          }}
-        >
-          Retry
-        </button>
-      </div>
-    </div>
-  );
+    {editing && <MemberEditModal member={member} params={search} />}
+  </>;
 }

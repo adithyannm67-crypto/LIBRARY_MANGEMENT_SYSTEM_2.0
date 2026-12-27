@@ -4,6 +4,7 @@ import styles from "@/styles/admin-shared.module.css";
 import Filterbar from "@/components/features/admin-filterBar";
 import AddBookButton from "@/components/features/admin-add-book-button";
 import { createClient } from '@/lib/server';
+import { coverGradient } from "@/lib/utils";
 import type { Book } from '@/types/database';
 
 
@@ -11,9 +12,6 @@ import BookFormModal from "@/components/features/admin-book-form-modal";
 import DeleteBookModal from "@/components/features/admin-delete-book-modal";
 
 import RowActions from "@/components/features/admin-book-row-actions";
-
-
-
 
 interface Props {
   searchParams: Promise<{
@@ -54,7 +52,7 @@ export default async function AdminBooksPage({ searchParams }: Props) {
       return false;
     if (cat !== "All" && b.category !== cat) return false;
     return true;
-  }  ).sort((a, b) => sort === "rating" ? b.rating - a.rating : a.title.localeCompare(b.title), );
+  }  ).sort((a, b) => (sort === "title" ? a.title.localeCompare(b.title) : b.rating - a.rating));
 
  
   const editingBook = filtered.find((b) => b.book_id === params?.edit) ?? null;
@@ -86,11 +84,17 @@ export default async function AdminBooksPage({ searchParams }: Props) {
             {filtered.map((b) => ( 
               <tr key={b.book_id}>
                 <td>
-                    <div className="flex items-center gap-2.5">
-                      <div
-                        className="h-10 w-[30px] shrink-0 rounded shadow-[inset_-2px_0_4px_rgba(0,0,0,0.15)]"
-                        style={{ background: b.coverColor }}
+                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                            <div
+                        className="shrink-0 rounded"
+                        style={{
+                          width: 30,
+                          height: 40,
+                          background: coverGradient(b.title),
+                          boxShadow: "inset -2px 0 4px rgba(0,0,0,0.15)",
+                        }}
                       />
+                      
                       <div>
                         <div className="max-w-[150px] truncate font-semibold">
                           {b.title}

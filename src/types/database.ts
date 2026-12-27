@@ -25,6 +25,15 @@ export interface Book {
 export type MemberStatus = 'active' | 'suspended' | 'expired';
 export type MemberTier = 'Standard' | 'Premium' | 'Staff';
 
+/**
+ * Sign-up approval gate (members.approval_status).
+ *
+ * Separate axis from `MemberStatus`: that one is the membership
+ * lifecycle (active/suspended/expired), this one decides whether an
+ * admin has let the person into the app at all.
+ */
+export type ApprovalStatus = 'waiting' | 'approved' | 'rejected';
+
 export interface Member {
   member_id: string;
   name: string;
@@ -33,6 +42,7 @@ export interface Member {
   avatarInitials: string;
   role: 'admin' | 'user';
   status: MemberStatus;
+  approval_status: ApprovalStatus;
   tier: MemberTier;
   memberSince: string;
   institution?: string;
@@ -94,6 +104,34 @@ export interface Author {
   bio: string;
 }
 
+/**
+ * The subset of `Member` the admin details page selects and renders.
+ *
+ * Narrower than `Member` on purpose: the details query lists columns
+ * explicitly so it does not ship the denormalised counters the page never
+ * reads. A full `Member` is still assignable to this.
+ */
+export type MemberRow = Pick<
+  Member,
+  | "member_id"
+  | "name"
+  | "email"
+  | "phone"
+  | "avatarInitials"
+  | "role"
+  | "status"
+  | "approval_status"
+  | "tier"
+  | "memberSince"
+  | "institution"
+  | "bio"
+  | "borrowCount"
+  | "activeLoans"
+  | "overdueCount"
+  | "fines"
+  | "lastActivity"
+>;
+
 export interface BorrowRecord {
   id: string;
   member_id: string;
@@ -106,4 +144,20 @@ export interface BorrowRecord {
   borrowrecord_status: 'active' | 'overdue' | 'returned';
   fine: number;
   notes: string | null;
+}
+
+/**
+ * A borrow record joined to its book and reshaped for display.
+ *
+ * Lives here rather than in a component so server data helpers can import it
+ * without pulling a `"use client"` module into the server graph.
+ */
+export interface Loan {
+  id: string;
+  bookTitle: string;
+  bookAuthor: string;
+  borrowedAt: string;
+  dueAt: string;
+  returnedAt: string | null;
+  status: 'active' | 'overdue' | 'returned';
 }

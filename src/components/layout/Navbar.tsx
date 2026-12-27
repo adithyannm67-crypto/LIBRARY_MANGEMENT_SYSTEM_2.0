@@ -79,7 +79,6 @@ export default function NavBar() {
     await logout();
     router.push("/");
   }
-  console.log(user)
   return (
     <header className={styles.topbar}>
       <div className={styles.topbarLeft}>

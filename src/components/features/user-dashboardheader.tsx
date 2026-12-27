@@ -8,7 +8,6 @@ import { useAuth } from "@/context/AuthContext";
 export default function UserDashboardHeader() {
   const router = useRouter();
   const { user } = useAuth();
-  console.log(user);
   return (
     <div className={styles.pageHeader}>
       <div>
