@@ -188,19 +188,7 @@ const DemoHint = ({
 
 /* FEATURES FOR FUTURE  */
 
-const RememberMeFeature = () => {
 
-  const [rememberMe, setRememberMe] = useState(false);
-  <label className={styles.checkRow}>
-    <input
-      type="checkbox"
-      checked={rememberMe}
-      onChange={(e) => setRememberMe(e.target.checked)}
-      style={{ accentColor: "var(--accent)", width: 14, height: 14 }}
-    />
-    Remember me for 30 days
-  </label>
-}
 
 const ForgotPasswordFeature = () => {
 const router = useRouter();
