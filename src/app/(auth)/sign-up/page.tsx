@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import Button from "@/components/ui/Button";
@@ -14,7 +14,13 @@ import EyeOnOffTrailingIcon from "@/components/features/eye-on-off-trailingIcon"
 
 export default function SignupPage() {
   const router = useRouter();
-  const { signup, isLoading, error, clearError } = useAuth();
+  const { signup, isLoading, error, clearError, isAuthenticated, user } = useAuth();
+
+  useEffect(() => {
+    if (isAuthenticated && user) {
+      router.replace(`/${user.role}/dashboard`);
+    }
+  }, [isAuthenticated, user, router]);
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
