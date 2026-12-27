@@ -21,7 +21,12 @@ const TITLES: Record<ApprovalStatus, string> = {
 };
 
 const NO_REQUEST_MESSAGE =
-  "We couldn't find a sign-up request for this session. If you just created an account, confirm your email and sign in — the request shows up here once you do.";
+  "We couldn't find a sign-up request for this session. If you just created an account, confirm your email and sign in - the request shows up here once you do.";
+
+function getTitle(status: ApprovalStatus | null, checking: boolean): string {
+  if (status) return TITLES[status];
+  return checking ? "Checking request status" : "No request found";
+}
 
 function getSubtitle({
   status,
@@ -34,7 +39,7 @@ function getSubtitle({
 }): string {
   const greeting = name ? `Thanks, ${name}. ` : "";
 
-  if (status === "approved") return "Opening your dashboard…";
+  if (status === "approved") return "Opening your dashboard...";
 
   if (status === "rejected") {
     const prefix = name ? `Sorry, ${name}. ` : "";
@@ -45,7 +50,7 @@ function getSubtitle({
     return `${greeting}Your account has been created, but an admin still needs to approve it before you can sign in. You'll get access as soon as your request has been reviewed.`;
   }
 
-  if (checking) return "Checking your request status…";
+  if (checking) return "Checking your request status...";
 
   return NO_REQUEST_MESSAGE;
 }
@@ -54,7 +59,7 @@ export default function ApprovalStatusPage() {
   const router = useRouter();
   const { user, logout } = useAuth();
 
-  const [status, setStatus] = useState<ApprovalStatus | null>("waiting");
+  const [status, setStatus] = useState<ApprovalStatus | null>(null);
   const [hasSession, setHasSession] = useState(false);
   const [checking, setChecking] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -113,14 +118,10 @@ export default function ApprovalStatusPage() {
     router.replace(hasSession ? "/user/dashboard" : "/sign-in");
   }, [status, hasSession, router]);
 
-  if (error) {
-    throw new Error(error);
-  }
-
   const declined = status === "rejected";
   const approved = status === "approved";
 
-  const title = status ? TITLES[status] : TITLES.waiting;
+  const title = getTitle(status, checking);
   const subtitle = getSubtitle({
     status,
     name: user?.name,
@@ -177,6 +178,7 @@ export default function ApprovalStatusPage() {
                 Sign out
               </Button>
             )}
+            {error && <p className={styles.errorText} role="alert">{error}</p>}
           </div>
         )}
       </div>
