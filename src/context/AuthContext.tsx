@@ -134,7 +134,7 @@ function buildAuthUser(supabaseUser: {
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const router = useRouter();
@@ -147,7 +147,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const reconcile = useCallback(
     async (session: Session | null) => {
       const seq = ++seqRef.current;
-      setIsLoading(true);
 
       try {
         if (!session?.user) {
@@ -169,8 +168,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (seq === seqRef.current) setUser(authUser);
       } catch {
         if (seq === seqRef.current) setUser(null);
-      } finally {
-        if (seq === seqRef.current) setIsLoading(false);
       }
     },
     [supabase],
