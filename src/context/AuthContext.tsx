@@ -309,12 +309,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { success: true };
   }, [supabase]);
 
-  const logout = useCallback(async () => {
+    const logout = useCallback(async () => {
+    const seq = ++seqRef.current;
     setIsLoading(true);
-    await supabase.auth.signOut();
-    setUser(null);
-    setIsLoading(false);
-    router.push("/");
+    try {
+      await supabase.auth.signOut();
+    } finally {
+      if (seq === seqRef.current) {
+        setUser(null);
+        setIsLoading(false);
+      }
+      router.push("/");
+    }
   }, [supabase, router]);
 
   const forgotPassword = useCallback(async (email: string) => {
@@ -384,7 +390,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     <AuthContext.Provider
       value={{
         user,
-        isAuthenticated: !!user,
+        isAuthenticated: !!user && user.approvalStatus === "approved",
         isLoading,
         error,
         login,
@@ -403,5 +409,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 }
 
 export function useAuth() {
-  return useContext(AuthContext);
+  const context = useContext(AuthContext);
+  return context;
 }
