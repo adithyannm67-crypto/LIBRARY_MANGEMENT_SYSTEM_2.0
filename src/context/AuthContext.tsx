@@ -54,20 +54,8 @@ export interface AuthContextValue extends AuthState {
   clearError: () => void;
 }
 
-const AuthContext = createContext<AuthContextValue>({
-  user: null,
-  isAuthenticated: false,
-  isLoading: false,
-  error: null,
-  login: async () => ({ success: false }),
-  signup: async () => ({ success: false }),
-  logout: async () => {},
-  forgotPassword: async () => ({ success: false }),
-  resetPassword: async () => ({ success: false }),
-  verifyEmail: async () => ({ success: false }),
-  resendVerification: async () => ({ success: false }),
-  clearError: () => {},
-});
+const AuthContext = createContext<AuthContextValue | null>(null);
+
 
 /** Get initials from a name: "Alice Chen" → "AC" */
 function getInitials(name: string): string {
@@ -410,5 +398,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
 export function useAuth() {
   const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error("useAuth must be used within AuthProvider");
+  }
   return context;
 }
