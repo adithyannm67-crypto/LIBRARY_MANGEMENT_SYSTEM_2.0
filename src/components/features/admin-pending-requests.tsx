@@ -2,10 +2,13 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, X } from "lucide-react";
+import { AlertCircle, Check, Clock3, UserPlus, X } from "lucide-react";
 
 import Button from "@/components/ui/Button";
-import styles from "@/styles/admin-shared.module.css";
+import shared from "@/styles/admin-shared.module.css";
+import styles from "./admin-pending-requests.module.css";
+import { fmtDate } from "@/lib/format";
+import { hashHue } from "@/lib/utils";
 import type { Member } from "@/types/database";
 
 /**
@@ -47,88 +50,84 @@ export default function PendingRequests({ members }: { members: Member[] }) {
   }
 
   return (
-    <section className={styles.section} style={{ marginBottom: 20 }}>
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-          marginBottom: 12,
-        }}
-      >
-        <h2 style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-0.02em" }}>
-          Pending requests
-        </h2>
-        <span
-          className={`${styles.badge} ${styles.badgeWarning}`}
-          style={{ fontSize: 11 }}
-        >
-          {members.length}
+    <section className={styles.panel} aria-labelledby="pending-requests-title">
+      <header className={styles.header}>
+        <div className={styles.headerLeft}>
+          <span className={styles.headerIcon} aria-hidden="true">
+            <UserPlus size={16} />
+          </span>
+          <div>
+            <div className={styles.titleRow}>
+              <h2 id="pending-requests-title" className={styles.title}>
+                Pending requests
+              </h2>
+              <span
+                className={styles.countBadge}
+                aria-label={`${members.length} pending requests`}
+              >
+                {members.length}
+              </span>
+            </div>
+            <p className={styles.subtitle}>
+              New sign-ups waiting for an admin decision
+            </p>
+          </div>
+        </div>
+        <span className={styles.hint}>
+          <Clock3 size={12} />
+          Awaiting review
         </span>
-        <span style={{ fontSize: 12, color: "var(--muted-foreground)" }}>
-          New sign-ups waiting for an admin decision
-        </span>
-      </div>
+      </header>
 
       {error && (
-        <p
-          style={{
-            color: "var(--destructive)",
-            fontSize: 12,
-            marginBottom: 10,
-          }}
-        >
-          {error}
-        </p>
+        <div className={styles.errorBanner} role="alert">
+          <AlertCircle size={14} />
+          <span>{error}</span>
+        </div>
       )}
 
-      <div className={styles.tableWrap}>
-        <table className={styles.table}>
+      <div className={shared.tableWrap}>
+        <table className={`${shared.table} ${styles.table}`}>
           <thead>
             <tr>
-              {["Member", "Signed up", "Requested", ""].map((h) => (
-                <th key={h}>{h}</th>
-              ))}
+              <th scope="col">Member</th>
+              <th scope="col">Signed up</th>
+              <th scope="col">Requested</th>
+              <th scope="col" className={styles.actionsHead}>
+                Decision
+              </th>
             </tr>
           </thead>
           <tbody>
             {members.map((m) => (
-              <tr key={m.member_id}>
+              <tr key={m.member_id} className={styles.row}>
                 <td>
-                  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <div className={styles.memberCell}>
                     <div
+                      className={styles.avatar}
+                      aria-hidden="true"
                       style={{
-                        width: 32,
-                        height: 32,
-                        borderRadius: "50%",
-                        background: `hsl(${(m.name.charCodeAt(0) || 65) * 37}deg 55% 60%)`,
-                        color: "#fff",
-                        fontWeight: 700,
-                        fontSize: 12,
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        flexShrink: 0,
+                        background: `hsl(${hashHue(m.member_id)}deg 55% 60%)`,
                       }}
                     >
-                      {m.name[0]?.toUpperCase()}
+                      {(m.name[0] ?? "?").toUpperCase()}
                     </div>
-                    <div>
-                      <div style={{ fontWeight: 600 }}>{m.name}</div>
-                      <div style={{ fontSize: 11, color: "var(--muted-foreground)" }}>
-                        {m.email}
-                      </div>
+                    <div className={styles.memberInfo}>
+                      <span className={styles.memberName}>{m.name}</span>
+                      <span className={styles.memberEmail}>{m.email}</span>
                     </div>
                   </div>
                 </td>
-                <td style={{ fontSize: 12, color: "var(--muted-foreground)" }}>
-                  {m.memberSince ?? "—"}
-                </td>
-                <td style={{ fontSize: 12, color: "var(--muted-foreground)" }}>
-                  Standard membership
+                <td className={styles.dateCell}>
+                  {m.memberSince ? fmtDate(m.memberSince) : "—"}
                 </td>
                 <td>
-                  <div style={{ display: "flex", gap: 4 }}>
+                  <span className={`${shared.badge} ${shared.badgeNeutral}`}>
+                    {m.tier} membership
+                  </span>
+                </td>
+                <td className={styles.actionsCell}>
+                  <div className={styles.actions}>
                     <Button
                       variant="success"
                       size="xs"
