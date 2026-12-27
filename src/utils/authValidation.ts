@@ -34,9 +34,7 @@ export function validateEmail(email: string): string | null {
 export function validatePassword(password: string): string | null {
   if (!password) return 'Password is required.';
   if (password.length < 8) return 'Password must be at least 8 characters.';
-  if (!/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
-    return 'Password must include a letter and a number.';
-  }
+  // TODO: add strength rules (uppercase, number, symbol) when business rules are defined
   return null;
 }
 
