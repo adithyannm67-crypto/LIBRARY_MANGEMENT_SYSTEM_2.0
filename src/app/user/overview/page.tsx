@@ -15,6 +15,7 @@ import Link from 'next/link';
 
 
 export default function OverviewPage() {
+  throw new Error('This page is not yet implemented.'); // TODO: Implement this page
   const active = LOANS.filter(l => l.status !== 'returned');
   const unlocked = MY_ACHIEVEMENTS.filter(a => a.unlocked);
 

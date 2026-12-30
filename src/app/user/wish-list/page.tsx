@@ -17,6 +17,7 @@ import Link from 'next/link';
 
 
 export default function WishlistPage() {
+  throw new Error('This page is not yet implemented.'); // TODO: Implement this page
   const [items, setItems] = useState(WISHLIST);
   function remove(id: string) { setItems(prev => prev.filter(w => w.id !== id)); }
 
