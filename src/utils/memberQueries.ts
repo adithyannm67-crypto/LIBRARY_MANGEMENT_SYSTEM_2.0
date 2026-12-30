@@ -136,3 +136,22 @@ export const getMemberDetails = cache(
     };
   },
 );
+
+
+
+export async function getCurrentMember(): Promise<MemberRow | null> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const email = user?.email?.trim();
+  if (!email) return null;
+
+  const { data } = await supabase
+    .from("members")
+    .select("member_id, name, borrowCount")
+    .ilike("email", email)
+    .limit(1)
+    .maybeSingle();
+  return (data as MemberRow | null) ?? null;
+}

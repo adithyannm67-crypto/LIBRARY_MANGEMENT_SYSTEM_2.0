@@ -8,6 +8,8 @@
  * here instead. The mock barrel re-exports them for its existing callers.
  */
 
+
+
 export function fmtDate(s: string): string {
   return new Date(s).toLocaleDateString("en-US", {
     month: "short",
@@ -42,3 +44,32 @@ export function daysOverdue(dateStr: string): number {
 export function fineAmount(daysLate: number, ratePerDay = 0.25): number {
   return Math.max(0, daysLate) * ratePerDay;
 }
+
+
+
+
+
+function monthKey(dateStr: string) {
+  const d = new Date(dateStr);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function monthLabel(key: string) {
+  const [y, m] = key.split("-").map(Number);
+  const d = new Date(y, (m || 1) - 1, 1);
+  return d.toLocaleString("en-US", { month: "short" });
+}
+
+function lastNMonthKeys(n: number) {
+  const now = new Date();
+  const keys: string[] = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    keys.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+  }
+  return keys;
+}
+
+
+
+export { monthKey, monthLabel, lastNMonthKeys };
