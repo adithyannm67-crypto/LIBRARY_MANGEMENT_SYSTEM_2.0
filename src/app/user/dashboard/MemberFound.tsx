@@ -25,7 +25,6 @@ export default async function DashboardPage(member: MemberRow) {
   const { activeLoans, history, historyTotal } = await getMemberDetails(member.member_id);
 
 
-
   const sortedActive = [...activeLoans].sort((a, b) => daysUntil(a.dueAt) - daysUntil(b.dueAt));
   const overdueLoans = sortedActive.filter((l) => l.status === "overdue" || daysUntil(l.dueAt) < 0);
   const currentLoans = sortedActive.slice(0, 5);
@@ -53,7 +52,7 @@ export default async function DashboardPage(member: MemberRow) {
       value: overdueLoans.length,
     },
     {
-      icon: <Clock size={18} color="var(--warning)" />,
+      icon: <Clock size={18} color="#F59E0B" />,
       label: "Due soon",
       value: activeLoans.filter((l) => l.status !== "overdue" && daysUntil(l.dueAt) >= 0 && daysUntil(l.dueAt) <= 3).length,
     },
@@ -145,7 +144,7 @@ export default async function DashboardPage(member: MemberRow) {
                       <span className="font-medium truncate">
                         {l.bookTitle || "Untitled"}
                       </span>
-                      <span className={`text-[var(--${daysUntil(l.dueAt) <= 3 ? "warning" : "muted-foreground"})]}`}>
+                      <span className={`text-[${daysUntil(l.dueAt) <= 3 ? "#F59E0B" : "#A1A1AA"}]}`}>
                         {fmtDateShort(l.dueAt)}
                       </span>
                     </div>
