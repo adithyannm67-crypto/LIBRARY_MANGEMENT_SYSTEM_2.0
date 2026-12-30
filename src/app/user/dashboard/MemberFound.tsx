@@ -76,7 +76,7 @@ export default async function DashboardPage(member: MemberRow) {
       </div>
 
       <div className={styles.twoCol}>
-        <div className="flex flex-col gap-8">
+        <div style={{display: "flex", flexDirection: "column", gap: 10}}>
           <Card className="mb-6">
             <Card.Header>
               <Card.Title>Currently reading</Card.Title>
@@ -114,7 +114,7 @@ export default async function DashboardPage(member: MemberRow) {
           />
         </div>
 
-        <div className="flex flex-col gap-6">
+        <div   style={{display: "flex", flexDirection: "column", gap: 10 }}>
           <div className={styles.miniCard}>
             <div className="text-sm font-medium mb-2">Borrow limit</div>
             <div className="h-2 rounded-full border border-[var(--border)] overflow-hidden mb-2">
