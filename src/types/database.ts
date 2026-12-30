@@ -2,11 +2,12 @@ export interface Book {
   book_id: string;
   title: string;
   authors: { name: string, author_id: string }[];
-  author: string;
   isbn: string;
+  category_id: string;
   category: string;
   subcategory: string;
   description: string;
+  publisher_id: string;
   publisher: string;
   published_year: number;
   pages: number;
@@ -18,7 +19,6 @@ export interface Book {
   tags: string;
   is_new: boolean;
   is_bestseller: boolean;
-  coverColor: string;
 }
 
 
