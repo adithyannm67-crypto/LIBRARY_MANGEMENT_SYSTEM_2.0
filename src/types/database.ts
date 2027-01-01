@@ -1,24 +1,36 @@
 export interface Book {
   book_id: string;
   title: string;
-  authors: { name: string, author_id: string }[];
+  authors: {
+    author_id: string;
+    name: string;
+  }[];
   isbn: string;
+
   category_id: string;
   category: string;
   subcategory: string;
+
   description: string;
+
   publisher_id: string;
   publisher: string;
+
   published_year: number;
   pages: number;
   language: string;
+
   rating: number;
   review_count: number;
+
   total_copies: number;
   available_copies: number;
+
   tags: string;
   is_new: boolean;
   is_bestseller: boolean;
+
+  created_at: string;
 }
 
 

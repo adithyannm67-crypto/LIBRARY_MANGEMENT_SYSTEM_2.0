@@ -24,10 +24,9 @@ export default async function BrowsePage({ searchParams }: Props) {
 
   const supabase = await createClient()
 
-  const { data, error } = await supabase
-    .from('books')
-    .select('*')
-    .returns<Book[]>()
+  const { data, error } : { data: Book[] | null; error: any } = await supabase
+    .rpc('get_all_books')
+    
  
   if (error) console.error(error)
 
@@ -44,15 +43,15 @@ export default async function BrowsePage({ searchParams }: Props) {
       list = list.filter((b) => category.includes(String(b.category)));
     }
     if (availableOnly) {
-      list = list.filter((b) => b.availableCopies > 0);
+      list = list.filter((b) => b.available_copies > 0);
     }
     if (query) {
       const q = query.toLowerCase();
       list = list.filter(
         (b) =>
           b.title.toLowerCase().includes(q) ||
-          b.author.toLowerCase().includes(q) ||
-          b.tags.some((t) => t.includes(q)),
+          b.authors.some((a) => a.name.toLowerCase().includes(q)) ||
+          b.tags.includes(q),
       );
     }
     if (sort === "rating") {
@@ -62,7 +61,7 @@ export default async function BrowsePage({ searchParams }: Props) {
       return [...list].sort((a, b) => a.title.localeCompare(b.title));
     }
 
-    return [...list].sort((a, b) => b.publishedYear - a.publishedYear);
+    return [...list].sort((a, b) => b.published_year - a.published_year);
   })();
   return (
     <div className={styles.page}>
@@ -85,11 +84,11 @@ export default async function BrowsePage({ searchParams }: Props) {
         />
       ) : viewMode === "grid" ? (
         <div className={styles.autoGrid}>
-          {filtered.map((b) => ( <BookCard key={b.id} book={b} /> ))}
+          {filtered.map((b) => ( <BookCard key={b.book_id} book={b} /> ))}
         </div>
       ) : (
         <div className={styles.cardList}>
-          {filtered.map((b) => ( <BookListCard key={b.id} book={b} /> ))}
+          {filtered.map((b) => ( <BookListCard key={b.book_id} book={b} /> ))}
         </div>
       )}
     </div>
