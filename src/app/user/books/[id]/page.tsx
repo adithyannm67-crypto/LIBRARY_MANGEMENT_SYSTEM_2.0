@@ -8,7 +8,7 @@ import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import BookCard from '@/components/features/BookCard';
 import styles from './BookDetailsPage.module.css';
-import { createClient } from '@/lib/server';
+
 import type { Book, Review } from '@/types/database';
 import BookActions from './BookActions';
 import { getBookById, getRelatedBooks } from '@/services/books.service';
@@ -28,13 +28,7 @@ export default async function BookDetailsPage({ params }: Props) {
     notFound();
   }
 
-  // Fetch related books (same category, excluding current)
-  const related = await getRelatedBooks(book.category, book.book_id);
 
-  // Fetch reviews for this book
-  const reviewsUntyped = await getReviewsByBookId(book.book_id);
-
-  const reviews = (reviewsUntyped ?? []) as Review[];
   return (
     <div className={styles.page}>
       <Button isBackButton className={styles.back}>
@@ -95,46 +89,57 @@ export default async function BookDetailsPage({ params }: Props) {
             </div>
           </Card.Body>
         </Card>
-{/*
-        <Card>
-          <Card.Header>
-            <div>
-              <Card.Title>Reader reviews</Card.Title>
-              <Card.Description>{book.review_count.toLocaleString()} reviews · {book.rating} average</Card.Description>
-            </div>
-          </Card.Header>
-          <Card.Body style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            {reviews.length === 0 ? (
-              <p style={{ fontSize: 13, color: 'var(--muted-foreground)', textAlign: 'center', padding: '16px 0' }}>No reviews yet. Be the first!</p>
-            ) : reviews.map(r => (
-              <div key={r.id} style={{ paddingBottom: 14, borderBottom: '1px solid var(--border)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <div style={{ width: 28, height: 28, borderRadius: '50%', background: 'var(--muted)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700 }}>{r.member_name[0]}</div>
-                    <span style={{ fontSize: 13, fontWeight: 600 }}>{r.member_name}</span>
-                  </div>
-                  <div style={{ display: 'flex', gap: 2 }}>
-                    {[1, 2, 3, 4, 5].map(i => <Star key={i} size={11} fill={i <= r.rating ? '#F59E0B' : 'transparent'} color="#F59E0B" />)}
-                  </div>
-                </div>
-                <p style={{ fontSize: 13, color: 'var(--muted-foreground)', lineHeight: 1.6, margin: '0 0 4px' }}>{r.content}</p>
-                <span style={{ fontSize: 11, color: 'var(--muted-foreground)' }}>{new Date(r.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}</span>
-              </div>
-            ))}
-          </Card.Body>
-        </Card>
-        
-        */}
+        {/* Reviews section Goes here */}
 
-        {(related ?? []).length > 0 && (
-          <div>
-            <div className={styles.relatedTitle}>More in {book.category}</div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px,1fr))', gap: 14 }}>
-              {related!.map(b => <BookCard key={b.book_id} book={b} />)}
-            </div>
-          </div>
-        )}
+        {/* Related books section Goes here */}
       </div>
     </div>
   );
+}
+
+async function relatedBooksSection({category, book_id}: {category: string, book_id: string}) {
+
+  const related = await getRelatedBooks(category, book_id);
+  return ((related ?? []).length > 0 && (
+    <div>
+      <div className={styles.relatedTitle}>More in {category}</div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px,1fr))', gap: 14 }}>
+        {related!.map(b => <BookCard key={b.book_id} book={b} />)}
+      </div>
+    </div>
+  ))
+}
+
+async function ReviewsSection({ bookId, book }: { bookId: string, book: Book }) {
+  const reviews = await getReviewsByBookId(book.book_id);
+
+
+
+  return (<Card>
+    <Card.Header>
+      <div>
+        <Card.Title>Reader reviews</Card.Title>
+        <Card.Description>{book.review_count.toLocaleString()} reviews · {book.rating} average</Card.Description>
+      </div>
+    </Card.Header>
+    <Card.Body style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      {reviews.length === 0 ? (
+        <p style={{ fontSize: 13, color: 'var(--muted-foreground)', textAlign: 'center', padding: '16px 0' }}>No reviews yet. Be the first!</p>
+      ) : reviews.map(r => (
+        <div key={r.id} style={{ paddingBottom: 14, borderBottom: '1px solid var(--border)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div style={{ width: 28, height: 28, borderRadius: '50%', background: 'var(--muted)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700 }}>{r.member_name[0]}</div>
+              <span style={{ fontSize: 13, fontWeight: 600 }}>{r.member_name}</span>
+            </div>
+            <div style={{ display: 'flex', gap: 2 }}>
+              {[1, 2, 3, 4, 5].map(i => <Star key={i} size={11} fill={i <= r.rating ? '#F59E0B' : 'transparent'} color="#F59E0B" />)}
+            </div>
+          </div>
+          <p style={{ fontSize: 13, color: 'var(--muted-foreground)', lineHeight: 1.6, margin: '0 0 4px' }}>{r.content}</p>
+          <span style={{ fontSize: 11, color: 'var(--muted-foreground)' }}>{new Date(r.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}</span>
+        </div>
+      ))}
+    </Card.Body>
+  </Card>)
 }
