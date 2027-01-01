@@ -28,18 +28,61 @@ export default function BookActions({ isAvailable }: BookActionsProps) {
       </div>
     );
   }
-
-  return (
-    <div className={styles.actions}>
-      {isAvailable ? (
-        <Button variant="primary" size="lg" leadingIcon={<BookMarked size={15}/>} onClick={() => setBorrowed(true)}>Borrow now</Button>
-      ) : (
-        <Button variant="outline" size="lg" leadingIcon={<CalendarClock size={15}/>} onClick={() => setReserved(true)}>Reserve</Button>
-      )}
-      <Button variant={wishlisted ? 'accent' : 'outline'} size="lg" iconOnly onClick={() => setWishlisted(v => !v)} aria-label="Wishlist">
-        <Heart size={16} fill={wishlisted ? 'currentColor' : 'none'}/>
+return (
+  <div className={styles.actions}>
+    {isAvailable ? (
+      <Button
+        variant="primary"
+        size="lg"
+        leadingIcon={<BookMarked size={17} />}
+        onClick={() => setBorrowed(true)}
+      >
+        Borrow now
       </Button>
-      <Button variant="ghost" size="lg" iconOnly aria-label="Share"><Share2 size={16}/></Button>
-    </div>
-  );
+    ) : (
+      <Button
+        variant="outline"
+        size="lg"
+        leadingIcon={<CalendarClock size={17} />}
+        onClick={() => setReserved(true)}
+      >
+        Reserve
+      </Button>
+    )}
+
+    {/* Wishlist */}
+    <Button
+      variant="ghost"
+      size="lg"
+      iconOnly
+      leadingIcon={
+        <Heart
+          size={19}
+          strokeWidth={2}
+          color="#E11D48"
+          fill={wishlisted ? "#E11D48" : "none"}
+        />
+      }
+      onClick={() => setWishlisted(v => !v)}
+      aria-label="Wishlist"
+      title="Add to wishlist"
+    />
+
+    {/* Share */}
+    <Button
+      variant="ghost"
+      size="lg"
+      iconOnly
+      leadingIcon={
+        <Share2
+          size={19}
+          strokeWidth={2}
+          color="#475569"
+        />
+      }
+      aria-label="Share"
+      title="Share book"
+    />
+  </div>
+);
 }
