@@ -9,7 +9,7 @@ import Button from '@/components/ui/Button';
 import BookCard from '@/components/features/BookCard';
 import styles from './BookDetailsPage.module.css';
 
-import type { Book, Review } from '@/types/database';
+import type { Book } from '@/types/database';
 import BookActions from './BookActions';
 import { getBookById, getRelatedBooks } from '@/services/books.service';
 import { getReviewsByBookId } from '@/services/review.service';
