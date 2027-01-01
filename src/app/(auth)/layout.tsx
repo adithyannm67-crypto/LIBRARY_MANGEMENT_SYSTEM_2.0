@@ -1,7 +1,6 @@
 import React from "react";
 
 import styles from "./AuthLayout.module.css";
-import { AuthProvider } from "@/context/AuthContext";
 
 import { brandFeatures } from "@/constants/authpage-constants";
 
@@ -53,9 +52,7 @@ export default function AuthLayout({ children }: AuthLayoutProps) {
       </aside>
 
       {/* Form panel */}
-      <AuthProvider>
-        <main className={styles.form}>{children}</main>
-      </AuthProvider>
+      <main className={styles.form}>{children}</main>
     </div>
   );
 }

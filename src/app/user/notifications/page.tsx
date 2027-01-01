@@ -12,6 +12,7 @@ import styles from '@/styles/user-shared.module.css';
 
 
 export default function NotificationsPage() {
+  throw new Error('This page is not yet implemented.'); // TODO: Implement this page
   const [items, setItems] = useState(NOTIFICATIONS);
   const unread = items.filter(n => !n.read).length;
 

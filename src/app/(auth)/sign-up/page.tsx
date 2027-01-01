@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
-
+import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { validateSignupForm } from "@/utils/authValidation";
 import { getPasswordStrength } from "@/utils/authUtils";
@@ -14,25 +14,21 @@ import EyeOnOffTrailingIcon from "@/components/features/eye-on-off-trailingIcon"
 
 export default function SignupPage() {
   const router = useRouter();
-  const { signup, isLoading, error, clearError } = useAuth();
+  const { signup, isLoading, error, clearError, isAuthenticated, user } = useAuth();
+
+  useEffect(() => {
+    if (isAuthenticated && user) {
+      router.replace(`/${user.role}/dashboard`);
+    }
+  }, [isAuthenticated, user, router]);
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [signedUp, setSignedUp] = useState(false);
-
-  // Navigate after a successful signup. The navigation runs in an effect (after
-  // the async signup action has fully settled) rather than inside the async
-  // event handler — this avoids React 19.2's "cleaning up async info that was
-  // not on the parent Suspense boundary" internal error.
-  useEffect(() => {
-    if (signedUp) {
-      router.push("/verify-email");
-    }
-  }, [signedUp, router]);
 
   const strength = password ? getPasswordStrength(password) : null;
 
@@ -54,7 +50,7 @@ export default function SignupPage() {
 
     const res = await signup({ name, email, password, confirmPassword });
     if (res.success) {
-      setSignedUp(true);
+      router.replace("/approval-status");
     }
   }
 
@@ -66,6 +62,7 @@ export default function SignupPage() {
     <div className="flex overflow-y-auto flex-col gap-3">
       <div className="mb-4.5">
         <button
+          type="button"
           className="inline-flex cursor-pointer transition items-center gap-1.25 text-xs font-medium text-muted-foreground border border-none p-0 mb-5 hover:text-foreground"
           onClick={backToHome}
         >
@@ -119,40 +116,29 @@ export default function SignupPage() {
           />
 
           {/* Password strength meter */}
-          {strength && (
-            <div className={styles.strengthMeter}>
-              <div className={styles.strengthBars}>
-                {[0, 1, 2, 3, 4].map((i) => (
-                  <div
-                    key={i}
-                    className={styles.strengthBar}
-                    style={{
-                      background:
-                        i < strength.score ? strength.color : "var(--border)",
-                    }}
-                  />
-                ))}
-              </div>
-              <div
-                className={styles.strengthLabel}
-                style={{ color: strength.color }}
-              >
-                {strength.label}
-              </div>
-            </div>
-          )}
+          <StrengthMeterFeature strength={strength} />
         </div>
-
         <Input
           label="Confirm password"
-          type="password"
+          type={showConfirmPassword ? "text" : "password"}
           placeholder="••••••••"
           value={confirmPassword}
           onChange={(e) => setConfirmPassword(e.target.value)}
           error={fieldErrors.confirmPassword}
           autoComplete="new-password"
           required
+          trailingIcon={
+            <EyeOnOffTrailingIcon
+              showPassword={showConfirmPassword}
+              setShowPassword={setShowConfirmPassword}
+            />
+          }
         />
+        {error && (
+          <p className="text-sm text-destructive mt-1" role="alert">
+            {error}
+          </p>
+        )}
 
         <Button
           type="submit"
@@ -165,28 +151,42 @@ export default function SignupPage() {
         </Button>
       </form>
 
-      <p className={styles.terms}>
-        By creating an account you agree to our{" "}
-        <button type="button" className={styles.termsLink}>
-          Terms of Service
-        </button>{" "}
-        and{" "}
-        <button type="button" className={styles.termsLink}>
-          Privacy Policy
-        </button>
-        .
-      </p>
+
 
       <div className={styles.footer}>
         Already have an account?{" "}
-        <button
-          type="button"
-          className={styles.footerLink}
-          onClick={() => router.push("/sign-in")}
-        >
+        <Link href="/sign-in" className={styles.footerLink}>
           Sign in
-        </button>
+        </Link>
       </div>
     </div>
   );
 }
+
+
+
+type PasswordStrength = { score: number; label: string; color: string };
+
+const StrengthMeterFeature = ({ strength }: { strength: PasswordStrength | null }) => {
+  if (!strength) return null;
+  return (
+    <div className={styles.strengthMeter}>
+      <div className={styles.strengthBars}>
+        {[0, 1, 2, 3, 4].map((i) => (
+          <div
+            key={i}
+            className={styles.strengthBar}
+            style={{
+              background: i < strength.score ? strength.color : "var(--border)",
+            }}
+          />
+        ))}
+      </div>
+      <div className={styles.strengthLabel} style={{ color: strength.color }}>
+        {strength.label}
+      </div>
+    </div>
+  );
+};
+
+

@@ -9,7 +9,7 @@ import { NAV, NavItem, adminNavHref } from "@/constants/admin-sidebar-constants"
 import { useAdminContext } from "@/context/adminContext";
 
 export default function SideBar() {
-  const { collapsed } = useAdminContext();
+  const { collapsed, pendingCount } = useAdminContext();
   return (
     <aside className={`${styles.sidebar} ${collapsed ? styles.collapsed : ""}`}>
       <div className={styles.brand}>
@@ -59,8 +59,12 @@ interface LinkComponentProps {
 
 const LinkComponent = ({ item, collapsed }: LinkComponentProps) => {
   const pathName = usePathname();
+  const { pendingCount } = useAdminContext();
   const isActive = pathName.includes(item.id);
   const Icon = item.icon;
+  // Live count of sign-ups waiting for a decision, shown on "Members".
+  const badge =
+    item.id === "members" && pendingCount > 0 ? pendingCount : item.badge;
 
   return (
     <Link
@@ -70,10 +74,8 @@ const LinkComponent = ({ item, collapsed }: LinkComponentProps) => {
     >
       <Icon size={16} />
       {!collapsed && <span className={styles.navLabel}>{item.label}</span>}
-      {!collapsed && item.badge ? (
-        <span className={styles.navBadge}>{item.badge}</span>
-      ) : null}
-      {collapsed && item.badge ? <span className={styles.navBadgeDot} /> : null}
+      {!collapsed && badge ? <span className={styles.navBadge}>{badge}</span> : null}
+      {collapsed && badge ? <span className={styles.navBadgeDot} /> : null}
     </Link>
   );
 };

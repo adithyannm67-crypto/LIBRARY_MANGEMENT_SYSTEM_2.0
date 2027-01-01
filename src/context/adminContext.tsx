@@ -16,11 +16,19 @@ interface AdminContextType {
   setCollapsed: React.Dispatch<React.SetStateAction<boolean>>;
   activePath: AdminRoute;
   setActivePath: React.Dispatch<React.SetStateAction<AdminRoute>>;
+  /** Number of sign-ups waiting for an admin decision. */
+  pendingCount: number;
 }
 
 const AppContext = createContext<AdminContextType | null>(null);
 
-export function AdminProvider({ children }: { children: React.ReactNode }) {
+export function AdminProvider({
+  children,
+  pendingCount = 0,
+}: {
+  children: React.ReactNode;
+  pendingCount?: number;
+}) {
   const [collapsed, setCollapsed] = useState<boolean>(false);
   const pathname = usePathname();
   const [activePath, setActivePath] = useState<AdminRoute>(
@@ -37,8 +45,9 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       setCollapsed,
       activePath,
       setActivePath,
+      pendingCount,
     }),
-    [collapsed, activePath],
+    [collapsed, activePath, pendingCount],
   );
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

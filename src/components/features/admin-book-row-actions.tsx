@@ -24,7 +24,7 @@ export default function RowActions({
   };
 
   return (
-    <div className="flex gap-1">
+    <div style={{ display: "flex", gap: 8 }}>
       <Button
         variant="ghost"
         size="xs"
@@ -47,10 +47,10 @@ export default function RowActions({
         View
       </Button>
       <Button
-        variant="ghost"
+        variant="outline"
         size="xs"
         leadingIcon={<Trash2 size={11} />}
-        className="!text-destructive"
+        style={{ color: "#EF4444", borderColor: "#EF4444" }}
         onClick={(e) => {
           e.stopPropagation();
           setParam("delete", b.book_id);

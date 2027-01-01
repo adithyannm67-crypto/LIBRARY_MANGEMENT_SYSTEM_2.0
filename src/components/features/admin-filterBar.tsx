@@ -52,11 +52,14 @@ export default function Filterbar({ cats }: Props) {
             defaultValue={params.get(param) ?? ""}
             onChange={(e) => setParam({ param, value: e.target.value })}
           >
-            {options.map((c) => (
-              <option key={typeof c === "string" ? c : c.value}>
-                {typeof c === "string" ? c : c.label}
-              </option>
-            ))}
+            {options.map((c) => {
+              const v = typeof c === "string" ? c : c.value;
+              return (
+                <option key={v} value={v}>
+                  {typeof c === "string" ? c : c.label}
+                </option>
+              );
+            })}
           </select>
         ))}
       {tabFields &&

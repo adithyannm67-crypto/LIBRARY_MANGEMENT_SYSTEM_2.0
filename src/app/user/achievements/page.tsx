@@ -11,6 +11,7 @@ interface Props {
 }
 
 export default async function AchievementsPage({ searchParams }: Props) {
+  throw new Error('This page is not yet implemented.'); // TODO: Implement this page
   const tab = (await searchParams).tab || 'all';
   const supabase = await createClient();  // Fetch all achievements
   const { data: achievementsData } = await supabase

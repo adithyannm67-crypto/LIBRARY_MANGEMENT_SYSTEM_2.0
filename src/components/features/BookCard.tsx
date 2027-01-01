@@ -19,13 +19,13 @@ export default function BookCard({ book, actions }: BookCardProps) {
 
   const handleBookClick = () => {
     alert("Book clicked!");
-    router.push(`/user/books/${book.id}`);
+    router.push(`/user/books/${book.book_id}`);
   };
 
-  const isAvailable = book.availableCopies > 0;
+  const isAvailable = book.available_copies > 0;
   return (
     <Link
-      href={`/user/books/${book.id}`}
+      href={`/user/books/${book.book_id}`}
     style={{  textDecoration: "none", cursor: "pointer" }}
       className={styles.card}
   
@@ -37,15 +37,15 @@ export default function BookCard({ book, actions }: BookCardProps) {
       <div
         className={styles.cover}
         style={{
-          background: `linear-gradient(160deg, ${book.coverColor} 0%, ${book.coverAccent} 100%)`,
+          background: `linear-gradient(160deg, #000000 0%,  100%)`,
         }}
       >
-        {book.isBestseller && (
+        {book.is_bestseller && (
           <Badge variant="warning" size="sm" className={styles.coverBadge}>
             Bestseller
           </Badge>
         )}
-        {book.isNew && (
+        {book.is_new && (
           <Badge variant="accent" size="sm" className={styles.coverBadgeTop}>
             New
           </Badge>
@@ -57,7 +57,7 @@ export default function BookCard({ book, actions }: BookCardProps) {
       <div className={styles.info}>
         <div className={styles.category}>{book.category}</div>
         <div className={styles.title}>{book.title}</div>
-        <div className={styles.author}>by {book.author}</div>
+        <div className={styles.author}>by {book.authors.map((author) => author.name).join(", ")}</div>
         <div className={styles.row}>
           <div className={styles.stars}>
             {[1, 2, 3, 4, 5].map((i) => (
@@ -71,7 +71,7 @@ export default function BookCard({ book, actions }: BookCardProps) {
             <span className={styles.rating}>{book.rating}</span>
           </div>
           <Badge variant={isAvailable ? "success" : "outline"} size="sm">
-            {isAvailable ? `${book.availableCopies} avail.` : "Unavailable"}
+            {isAvailable ? `${book.available_copies} avail.` : "Unavailable"}
           </Badge>
         </div>
         {actions && <div className={styles.actions}>{actions}</div>}
@@ -87,15 +87,17 @@ interface BookListCardProps {
 }
 
 export function BookListCard({ book, actions }: BookListCardProps) {
+
+
   const router = useRouter();
 
-  const isAvailable = book.availableCopies > 0;
+  const isAvailable = book.available_copies > 0;
   return (
-    <Link href={`/user/books/${book.id}`} style={{  textDecoration: "none", cursor: "pointer" }} className={styles.listCard}>
+    <Link href={`/user/books/${book.book_id}`} style={{  textDecoration: "none", cursor: "pointer" }} className={styles.listCard}>
       <div
         className={styles.listCover}
         style={{
-          background: `linear-gradient(160deg, ${book.coverColor} 0%, ${book.coverAccent} 100%)`,
+          background: `linear-gradient(160deg,#000000 0%,  100%)`,
         }}
       >
         <div className={styles.coverSpine} />
@@ -103,21 +105,21 @@ export function BookListCard({ book, actions }: BookListCardProps) {
       <div className={styles.listInfo}>
         <div className={styles.listMeta}>
           <span className={styles.category}>{book.category}</span>
-          {book.isBestseller && (
+          {book.is_bestseller && (
             <Badge variant="warning" size="sm">
               Bestseller
             </Badge>
           )}
-          {book.isNew && (
+          {book.is_new && (
             <Badge variant="accent" size="sm">
               New
             </Badge>
           )}
         </div>
-        <Link href={`/user/books/${book.id}`} className={styles.listTitle}>
+        <div className={styles.listTitle}>
           {book.title}
-        </Link>
-        <div className={styles.author}>by {book.author}</div>
+        </div>
+        <div className={styles.author}>by {book.authors.map((author) => author.name).join(", ")}</div>
         <div className={styles.row}>
           <div className={styles.stars}>
             {[1, 2, 3, 4, 5].map((i) => (
@@ -129,7 +131,7 @@ export function BookListCard({ book, actions }: BookListCardProps) {
               />
             ))}
             <span className={styles.rating}>
-              {book.rating} ({book.reviewCount.toLocaleString()})
+              {book.rating} ({book.review_count.toLocaleString()})
             </span>
           </div>
           <span className={styles.pages}>{book.pages} pages</span>
@@ -138,7 +140,7 @@ export function BookListCard({ book, actions }: BookListCardProps) {
       <div className={styles.listRight}>
         <Badge variant={isAvailable ? "success" : "outline"}>
           {isAvailable
-            ? `${book.availableCopies}/${book.totalCopies} available`
+            ? `${book.available_copies}/${book.total_copies} available`
             : "Unavailable"}
         </Badge>
         {actions && <div className={styles.listActions}>{actions}</div>}

@@ -20,6 +20,7 @@ const FAQS = [
 const CATS = ['All', 'Borrowing', 'Reservations', 'Fines', 'Account'];
 
 export default function HelpPage() {
+  throw new Error('This page is not yet implemented.'); // TODO: Implement this page
   const [query, setQuery] = useState('');
   const [cat, setCat] = useState('All');
   const [open, setOpen] = useState<string|null>(null);
